@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang='en'><head><meta charset='UTF-8'>
+<title>Regex Engine Compliance Report</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f0f2f5; color: #1a1a2e; padding: 32px; }
+  h1 { font-size: 24px; margin-bottom: 4px; }
+  .subtitle { color: #666; font-size: 14px; margin-bottom: 24px; }
+  .summary-bar { display: flex; gap: 24px; margin-bottom: 24px; flex-wrap: wrap; }
+  .summary-card { background: #fff; border-radius: 8px; padding: 16px 24px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+  .summary-card .label { font-size: 12px; color: #888; text-transform: uppercase; letter-spacing: 0.5px; }
+  .summary-card .value { font-size: 28px; font-weight: 700; margin-top: 4px; }
+  table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 8px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+  th { background: #1a1a2e; color: #fff; text-align: left; padding: 12px 16px; font-size: 13px; text-transform: uppercase; letter-spacing: 0.5px; }
+  td { padding: 10px 16px; border-bottom: 1px solid #eee; font-size: 14px; }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: #f8f9fa; }
+  .pass { color: #16a34a; font-weight: 600; }
+  .fail { color: #dc2626; font-weight: 600; }
+  .na { color: #999; }
+  .pct-bg { background: #e5e7eb; width: 120px; display: inline-block; border-radius: 4px; vertical-align: middle; margin-right: 8px; }
+  .pct-fill { background: #16a34a; height: 8px; border-radius: 4px; display: block; }
+  .pct-fill.warn { background: #f59e0b; }
+  .pct-fill.bad { background: #dc2626; }
+  .errors-section { margin-top: 32px; }
+  .errors-section h2 { font-size: 18px; margin-bottom: 12px; }
+  .error-item { background: #fff; border-left: 4px solid #dc2626; padding: 12px 16px; margin-bottom: 8px; border-radius: 0 8px 8px 0; box-shadow: 0 1px 3px rgba(0,0,0,0.1); font-size: 13px; font-family: monospace; }
+  .error-item.group-error { border-left-color: #f59e0b; }
+  .tab-bar { margin-top: 24px; margin-bottom: 0; }
+  .tab-bar button { padding: 8px 20px; border: none; background: #ddd; cursor: pointer; font-size: 14px; border-radius: 8px 8px 0 0; margin-right: 4px; }
+  .tab-bar button.active { background: #fff; font-weight: 600; }
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+</style>
+</head><body>
+<h1>Regex Engine Compliance Report</h1>
+<div class='subtitle' id='subtitle'></div>
+<div class='summary-bar' id='summary'></div>
+<table><thead><tr>
+<th>#</th><th>Test Suite</th><th>Total</th><th>Match Accuracy</th><th>Group Accuracy</th><th>Overall</th><th>Avg Time (ms)</th>
+</tr></thead><tbody id='results'>
+<tr>
+<td>1</td>
+<td>000_EgrepLiterals_Lowercase</td>
+<td>161,920</td>
+<td><span class='pct-bg'><span class='pct-fill ' style='width:100.0%'></span></span> 100.0% <small>(161,920/161,920)</small></td>
+<td><span class='na'>N/A</span>
+</td>
+<td><span class='pct-bg'><span class='pct-fill ' style='width:100.0%'></span></span> 100.0%</td>
+<td>0.19</td>
+</tr>
+<tr>
+<td>2</td>
+<td>001_EgrepLiterals_Lowercase</td>
+<td>161,920</td>
+<td><span class='pct-bg'><span class='pct-fill ' style='width:100.0%'></span></span> 100.0% <small>(161,920/161,920)</small></td>
+<td><span class='na'>N/A</span>
+</td>
+<td><span class='pct-bg'><span class='pct-fill ' style='width:100.0%'></span></span> 100.0%</td>
+<td>0.21</td>
+</tr>
+<tr>
+<td>3</td>
+<td>002_EgrepLiterals_Lowercase</td>
+<td>161,920</td>
+<td><span class='pct-bg'><span class='pct-fill ' style='width:100.0%'></span></span> 100.0% <small>(161,920/161,920)</small></td>
+<td><span class='na'>N/A</span>
+</td>
+<td><span class='pct-bg'><span class='pct-fill ' style='width:100.0%'></span></span> 100.0%</td>
+<td>0.25</td>
+</tr>
+<tr>
+<td>4</td>
+<td>003_EgrepLiterals_Lowercase</td>
+<td>161,920</td>
+<td><span class='pct-bg'><span class='pct-fill ' style='width:100.0%'></span></span> 100.0% <small>(161,920/161,920)</small></td>
+<td><span class='na'>N/A</span>
+</td>
+<td><span class='pct-bg'><span class='pct-fill ' style='width:100.0%'></span></span> 100.0%</td>
+<td>0.21</td>
+</tr>
+<tr>
+<td>5</td>
+<td>004_EgrepLiterals_MixedCase</td>
+<td>147,420</td>
+<td><span class='pct-bg'><span class='pct-fill ' style='width:100.0%'></span></span> 100.0% <small>(147,420/147,420)</small></td>
+<td><span class='na'>N/A</span>
+</td>
+<td><span class='pct-bg'><span class='pct-fill ' style='width:100.0%'></span></span> 100.0%</td>
+<td>0.20</td>
+</tr>
+<tr>
+<td>6</td>
+<td>005_EgrepLiterals_MixedCase</td>
+<td>147,420</td>
+<td><span class='pct-bg'><span class='pct-fill ' style='width:100.0%'></span></span> 100.0% <small>(147,420/147,420)</small></td>
+<td><span class='na'>N/A</span>
+</td>
+<td><span class='pct-bg'><span class='pct-fill ' style='width:100.0%'></span></span> 100.0%</td>
+<td>0.21</td>
+</tr>
+<tr>
+<td>7</td>
+<td>006_EgrepLiterals_MixedCase</td>
+<td>147,420</td>
+<td><span class='pct-bg'><span class='pct-fill ' style='width:100.0%'></span></span> 100.0% <small>(147,420/147,420)</small></td>
+<td><span class='na'>N/A</span>
+</td>
+<td><span class='pct-bg'><span class='pct-fill ' style='width:100.0%'></span></span> 100.0%</td>
+<td>0.21</td>
+</tr>
+<tr>
+<td>8</td>
+<td>007_EgrepLiterals_MixedCase</td>
+<td>147,420</td>
+<td><span class='pct-bg'><span class='pct-fill ' style='width:100.0%'></span></span> 100.0% <small>(147,420/147,420)</small></td>
+<td><span class='na'>N/A</span>
+</td>
+<td><span class='pct-bg'><span class='pct-fill ' style='width:100.0%'></span></span> 100.0%</td>
+<td>0.20</td>
+</tr>
+<tr>
+<td>9</td>
+<td>008_EgrepLiterals_FoldCase</td>
+<td>301,860</td>
+<td><span class='pct-bg'><span class='pct-fill ' style='width:100.0%'></span></span> 100.0% <small>(301,860/301,860)</small></td>
+<td><span class='na'>N/A</span>
+</td>
+<td><span class='pct-bg'><span class='pct-fill ' style='width:100.0%'></span></span> 100.0%</td>
+<td>0.18</td>
+</tr>
+<tr>
+<td>10</td>
+<td>009_EgrepLiterals_FoldCase</td>
+<td>301,860</td>
+<td><span class='pct-bg'><span class='pct-fill ' style='width:100.0%'></span></span> 100.0% <small>(301,860/301,860)</small></td>
+<td><span class='na'>N/A</span>
+</td>
+<td><span class='pct-bg'><span class='pct-fill ' style='width:100.0%'></span></span> 100.0%</td>
+<td>0.19</td>
+</tr>
+<tr>
+<td>11</td>
+<td>010_EgrepLiterals_FoldCase</td>
+<td>301,860</td>
+<td><span class='pct-bg'><span class='pct-fill ' style='width:100.0%'></span></span> 100.0% <small>(301,860/301,860)</small></td>
+<td><span class='na'>N/A</span>
+</td>
+<td><span class='pct-bg'><span class='pct-fill ' style='width:100.0%'></span></span> 100.0%</td>
+<td>0.22</td>
+</tr>
+<tr>
+<td>12</td>
+<td>011_EgrepLiterals_FoldCase</td>
+<td>301,860</td>
+<td><span class='pct-bg'><span class='pct-fill ' style='width:100.0%'></span></span> 100.0% <small>(301,860/301,860)</small></td>
+<td><span class='na'>N/A</span>
+</td>
+<td><span class='pct-bg'><span class='pct-fill ' style='width:100.0%'></span></span> 100.0%</td>
+<td>0.23</td>
+</tr>
+<tr>
+<td>13</td>
+<td>012_EgrepLiterals_UTF8</td>
+<td>63,612</td>
+<td><span class='pct-bg'><span class='pct-fill ' style='width:100.0%'></span></span> 100.0% <small>(63,612/63,612)</small></td>
+<td><span class='na'>N/A</span>
+</td>
+<td><span class='pct-bg'><span class='pct-fill ' style='width:100.0%'></span></span> 100.0%</td>
+<td>0.23</td>
+</tr>
+<tr>
+<td>14</td>
+<td>013_EgrepLiterals_UTF8</td>
+<td>63,612</td>
+<td><span class='pct-bg'><span class='pct-fill ' style='width:100.0%'></span></span> 100.0% <small>(63,612/63,612)</small></td>
+<td><span class='na'>N/A</span>
+</td>
+<td><span class='pct-bg'><span class='pct-fill ' style='width:100.0%'></span></span> 100.0%</td>
+<td>0.23</td>
+</tr>
+<tr>
+<td>15</td>
+<td>014_EgrepLiterals_UTF8</td>
+<td>63,612</td>
+<td><span class='pct-bg'><span class='pct-fill ' style='width:100.0%'></span></span> 100.0% <small>(63,612/63,612)</small></td>
+<td><span class='na'>N/A</span>
+</td>
+<td><span class='pct-bg'><span class='pct-fill ' style='width:100.0%'></span></span> 100.0%</td>
+<td>0.25</td>
+</tr>
+<tr>
+<td>16</td>
+<td>015_EgrepLiterals_UTF8</td>
+<td>63,612</td>
+<td><span class='pct-bg'><span class='pct-fill ' style='width:100.0%'></span></span> 100.0% <small>(63,612/63,612)</small></td>
+<td><span class='na'>N/A</span>
+</td>
+<td><span class='pct-bg'><span class='pct-fill ' style='width:100.0%'></span></span> 100.0%</td>
+<td>0.21</td>
+</tr>
+<tr>
+<td>17</td>
+<td>016_Repetition_Simple</td>
+<td>623,824</td>
+<td><span class='pct-bg'><span class='pct-fill ' style='width:100.0%'></span></span> 100.0% <small>(623,824/623,824)</small></td>
+<td><span class='na'>N/A</span>
+</td>
+<td><span class='pct-bg'><span class='pct-fill ' style='width:100.0%'></span></span> 100.0%</td>
+<td>0.42</td>
+</tr>
+<tr>
+<td>18</td>
+<td>017_Repetition_Simple</td>
+<td>201,392</td>
+<td><span class='pct-bg'><span class='pct-fill ' style='width:100.0%'></span></span> 100.0% <small>(201,392/201,392)</small></td>
+<td><span class='na'>N/A</span>
+</td>
+<td><span class='pct-bg'><span class='pct-fill ' style='width:100.0%'></span></span> 100.0%</td>
+<td>2.31</td>
+</tr>
+<tr>
+<td>19</td>
+<td>018_Repetition_Capturing</td>
+<td>939,420</td>
+<td><span class='pct-bg'><span class='pct-fill ' style='width:100.0%'></span></span> 100.0% <small>(939,420/939,420)</small></td>
+<td><span class='pct-bg'><span class='pct-fill ' style='width:100.0%'></span></span> 100.0%
+ <small>(191,293/191,293)</small>
+</td>
+<td><span class='pct-bg'><span class='pct-fill ' style='width:100.0%'></span></span> 100.0%</td>
+<td>0.63</td>
+</tr>
+<tr>
+<td>20</td>
+<td>019_Repetition_Capturing</td>
+<td>125,256</td>
+<td><span class='pct-bg'><span class='pct-fill ' style='width:100.0%'></span></span> 100.0% <small>(125,156/125,156)</small></td>
+<td><span class='pct-bg'><span class='pct-fill ' style='width:100.0%'></span></span> 100.0%
+ <small>(55,361/55,361)</small>
+</td>
+<td><span class='pct-bg'><span class='pct-fill ' style='width:100.0%'></span></span> 100.0%</td>
+<td>2.11</td>
+</tr>
+<tr>
+<td>21</td>
+<td>020_EmptyString_Exhaustive</td>
+<td>36,792</td>
+<td><span class='pct-bg'><span class='pct-fill ' style='width:100.0%'></span></span> 100.0% <small>(36,792/36,792)</small></td>
+<td><span class='na'>N/A</span>
+</td>
+<td><span class='pct-bg'><span class='pct-fill ' style='width:100.0%'></span></span> 100.0%</td>
+<td>0.24</td>
+</tr>
+<tr>
+<td>22</td>
+<td>021_Punctuation_Literals</td>
+<td>47,580</td>
+<td><span class='pct-bg'><span class='pct-fill ' style='width:100.0%'></span></span> 100.0% <small>(47,580/47,580)</small></td>
+<td><span class='na'>N/A</span>
+</td>
+<td><span class='pct-bg'><span class='pct-fill ' style='width:100.0%'></span></span> 100.0%</td>
+<td>0.17</td>
+</tr>
+<tr>
+<td>23</td>
+<td>022_LineEnds_Exhaustive</td>
+<td>687,764</td>
+<td><span class='pct-bg'><span class='pct-fill ' style='width:100.0%'></span></span> 100.0% <small>(687,764/687,764)</small></td>
+<td><span class='na'>N/A</span>
+</td>
+<td><span class='pct-bg'><span class='pct-fill ' style='width:100.0%'></span></span> 100.0%</td>
+<td>0.26</td>
+</tr>
+<tr>
+<td>24</td>
+<td>023_CharacterClasses_Exhaustive</td>
+<td>116,424</td>
+<td><span class='pct-bg'><span class='pct-fill ' style='width:100.0%'></span></span> 100.0% <small>(116,424/116,424)</small></td>
+<td><span class='na'>N/A</span>
+</td>
+<td><span class='pct-bg'><span class='pct-fill ' style='width:100.0%'></span></span> 100.0%</td>
+<td>0.22</td>
+</tr>
+<tr>
+<td>25</td>
+<td>024_CharacterClasses_ExhaustiveAB</td>
+<td>116,424</td>
+<td><span class='pct-bg'><span class='pct-fill ' style='width:100.0%'></span></span> 100.0% <small>(116,424/116,424)</small></td>
+<td><span class='na'>N/A</span>
+</td>
+<td><span class='pct-bg'><span class='pct-fill ' style='width:100.0%'></span></span> 100.0%</td>
+<td>0.21</td>
+</tr>
+<tr>
+<td>26</td>
+<td>025_InterestingUTF8_SingleOps</td>
+<td>61,380</td>
+<td><span class='pct-bg'><span class='pct-fill ' style='width:100.0%'></span></span> 100.0% <small>(61,380/61,380)</small></td>
+<td><span class='na'>N/A</span>
+</td>
+<td><span class='pct-bg'><span class='pct-fill ' style='width:100.0%'></span></span> 100.0%</td>
+<td>0.14</td>
+</tr>
+<tr>
+<td>27</td>
+<td>026_InterestingUTF8_AB</td>
+<td>61,380</td>
+<td><span class='pct-bg'><span class='pct-fill ' style='width:100.0%'></span></span> 100.0% <small>(61,380/61,380)</small></td>
+<td><span class='na'>N/A</span>
+</td>
+<td><span class='pct-bg'><span class='pct-fill ' style='width:100.0%'></span></span> 100.0%</td>
+<td>0.16</td>
+</tr>
+</tbody></table>
+<script>
+document.getElementById('subtitle').textContent = 'Generated 2026-07-11 | 107,012 patterns compiled | 2415.97s total runtime';
+document.getElementById('summary').innerHTML = `
+  <div class='summary-card'><div class='label'>Total Tests</div><div class='value'>5,716,884</div></div>
+  <div class='summary-card'><div class='label'>Match Accuracy</div><div class='value'>100.0%</div></div>
+  <div class='summary-card'><div class='label'>Group Accuracy</div><div class='value'>100.0%</div></div>
+  <div class='summary-card'><div class='label'>Overall</div><div class='value'>100.0%</div></div>
+  <div class='summary-card'><div class='label'>Errors</div><div class='value fail'>0</div></div>
+`;
+</script>
+</body></html>
