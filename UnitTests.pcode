@@ -1,0 +1,2206 @@
+/* ===================================================================
+   Regex Public API Test Suite
+   
+   Usage:
+     Local GT_OSS:Regex:UnitTests &t = create GT_OSS:Regex:UnitTests();
+     &t.RunTests();
+     
+     /* Read results */
+/* &t.Total;        number  — total assertions */
+/* &t.Passed;       number  — passed assertions */
+/* &t.Failed;       number  — failed assertions */
+/* &t.Failures;     array of string — one entry per failure */
+/* &t.Duration;     number  — elapsed seconds */
+/* =================================================================== */
+import GT_OSS:Regex:Regex;
+
+class UnitTests
+   method UnitTests();
+   method RunTests();
+   
+   property number Total get;
+   property number Passed get;
+   property number Failed get;
+   property array of string Failures get;
+   property number Duration get;
+   
+private
+   instance number &iTotal;
+   instance number &iPassed;
+   instance number &iFailed;
+   instance array of string &iFailures;
+   instance number &iDuration;
+   instance string &iSection;
+   instance GT_OSS:Regex:Regex &re;
+   
+   method AssertEqual(&testName As string, &actual As string, &expected As string);
+   method AssertBool(&testName As string, &actual As boolean, &expected As boolean);
+   method AssertArrayEqual(&testName As string, &actual As array of string, &expected As array of string);
+   method AssertArrayCount(&testName As string, &actual As array of array of string, &expectedCount As number);
+   method AssertExecAllMatch(&testName As string, &actual As array of array of string, &matchIdx As number, &expected As array of string);
+   method RecordFailure(&msg As string);
+end-class;
+
+/* ─── Property getters ─── */
+
+get Total
+   /+ Returns Number +/
+   Return &iTotal;
+end-get;
+
+get Passed
+   /+ Returns Number +/
+   Return &iPassed;
+end-get;
+
+get Failed
+   /+ Returns Number +/
+   Return &iFailed;
+end-get;
+
+get Failures
+   /+ Returns Array of String +/
+   Return &iFailures;
+end-get;
+
+get Duration
+   /+ Returns Number +/
+   Return &iDuration;
+end-get;
+
+/* ─── Constructor ─── */
+
+method UnitTests
+   &iTotal = 0;
+   &iPassed = 0;
+   &iFailed = 0;
+   &iFailures = CreateArray("");
+   &iFailures.Len = 0;
+   &iDuration = 0;
+   &iSection = "";
+   &re = create GT_OSS:Regex:Regex();
+end-method;
+
+/* ─── Assertion helpers ─── */
+
+method RecordFailure
+   /+ &msg as String +/
+   &iFailures.Push(&msg);
+end-method;
+
+method AssertEqual
+   /+ &testName as String, +/
+   /+ &actual as String, +/
+   /+ &expected as String +/
+   &iTotal = &iTotal + 1;
+   If &actual = &expected Then
+      &iPassed = &iPassed + 1;
+   Else
+      &iFailed = &iFailed + 1;
+      %This.RecordFailure("FAIL [" | &iSection | "] " | &testName | " expected: " | &expected | " got: " | &actual);
+   End-If;
+end-method;
+
+method AssertBool
+   /+ &testName as String, +/
+   /+ &actual as Boolean, +/
+   /+ &expected as Boolean +/
+   &iTotal = &iTotal + 1;
+   If &actual = &expected Then
+      &iPassed = &iPassed + 1;
+   Else
+      &iFailed = &iFailed + 1;
+      %This.RecordFailure("FAIL [" | &iSection | "] " | &testName | " expected: " | &expected | " got: " | &actual);
+   End-If;
+end-method;
+
+method AssertArrayEqual
+   /+ &testName as String, +/
+   /+ &actual as Array of String, +/
+   /+ &expected as Array of String +/
+   &iTotal = &iTotal + 1;
+   Local boolean &ok = True;
+   If &actual.Len <> &expected.Len Then
+      &ok = False;
+   Else
+      Local number &i;
+      For &i = 1 To &actual.Len
+         If &actual [&i] <> &expected [&i] Then
+            &ok = False;
+            Break;
+         End-If;
+      End-For;
+   End-If;
+   If &ok Then
+      &iPassed = &iPassed + 1;
+   Else
+      &iFailed = &iFailed + 1;
+      %This.RecordFailure("FAIL [" | &iSection | "] " | &testName | " expected: [" | &expected.Join("|") | "] (len=" | &expected.Len | ") got: [" | &actual.Join("|") | "] (len=" | &actual.Len | ")");
+   End-If;
+end-method;
+
+method AssertArrayCount
+   /+ &testName as String, +/
+   /+ &actual as Array2 of String, +/
+   /+ &expectedCount as Number +/
+   &iTotal = &iTotal + 1;
+   If &actual.Len = &expectedCount Then
+      &iPassed = &iPassed + 1;
+   Else
+      &iFailed = &iFailed + 1;
+      %This.RecordFailure("FAIL [" | &iSection | "] " | &testName | " expected " | &expectedCount | " matches, got " | &actual.Len);
+   End-If;
+end-method;
+
+method AssertExecAllMatch
+   /+ &testName as String, +/
+   /+ &actual as Array2 of String, +/
+   /+ &matchIdx as Number, +/
+   /+ &expected as Array of String +/
+   &iTotal = &iTotal + 1;
+   If &matchIdx > &actual.Len Then
+      &iFailed = &iFailed + 1;
+      %This.RecordFailure("FAIL [" | &iSection | "] " | &testName | " match#" | &matchIdx | " out of bounds (only " | &actual.Len | " matches)");
+      Return;
+   End-If;
+   Local array of string &got = &actual [&matchIdx];
+   Local boolean &ok = True;
+   If &got.Len <> &expected.Len Then
+      &ok = False;
+   Else
+      Local number &i;
+      For &i = 1 To &got.Len
+         If &got [&i] <> &expected [&i] Then
+            &ok = False;
+            Break;
+         End-If;
+      End-For;
+   End-If;
+   If &ok Then
+      &iPassed = &iPassed + 1;
+   Else
+      &iFailed = &iFailed + 1;
+      %This.RecordFailure("FAIL [" | &iSection | "] " | &testName | " match#" | &matchIdx | " expected: [" | &expected.Join("|") | "] got: [" | &got.Join("|") | "]");
+   End-If;
+end-method;
+
+/* ═══════════════════════════════════════════════════════════════════
+   RunTests — executes all test sections and populates result properties
+   ═══════════════════════════════════════════════════════════════════ */
+
+method RunTests
+   Local time &start = %PerfTime;
+   
+   /* Reset state in case of re-run */
+   &iTotal = 0;
+   &iPassed = 0;
+   &iFailed = 0;
+   &iFailures = CreateArray("");
+   &iFailures.Len = 0;
+   
+   Local array of array of string &allMatches;
+   Local array of string &splitResult;
+   
+   /* ===================================================================
+      1. Test() — Boolean match check
+      =================================================================== */
+   &iSection = "Test";
+   
+   /* 1.01 Simple literal match */
+   
+   &re.Init("hello");
+   %This.AssertBool("1.01 literal match", &re.Test("say hello world"), True);
+   
+   /* 1.02 Literal no match */
+   &re.Init("hello");
+   %This.AssertBool("1.02 literal no match", &re.Test("goodbye world"), False);
+   
+   /* 1.03 Empty subject, non-empty pattern */
+   &re.Init("a");
+   %This.AssertBool("1.03 empty subj non-empty pat", &re.Test(""), False);
+   
+   /* 1.04 Empty subject, zero-width pattern */
+   &re.Init("^$");
+   %This.AssertBool("1.04 empty subj zero-width", &re.Test(""), True);
+   
+   /* 1.05 Pattern with groups */
+   &re.Init("(\d+)-(\d+)");
+   %This.AssertBool("1.05 groups", &re.Test("order 123-456 confirmed"), True);
+   
+   /* 1.06 Anchored match */
+   &re.Init("^start");
+   %This.AssertBool("1.06 anchored match", &re.Test("start here"), True);
+   
+   /* 1.07 Anchored no match */
+   &re.Init("^start");
+   %This.AssertBool("1.07 anchored no match", &re.Test("don't start"), False);
+   
+   /* 1.08 Case insensitive */
+   &re.IgnoreCase = True;
+   &re.Init("HELLO");
+   %This.AssertBool("1.08 case insensitive", &re.Test("Hello World"), True);
+   
+   /* 1.09 Word boundary match */
+   
+   &re.Init("\bcat\b");
+   %This.AssertBool("1.09 word boundary match", &re.Test("the cat sat"), True);
+   
+   /* 1.10 Word boundary no match */
+   &re.Init("\bcat\b");
+   %This.AssertBool("1.10 word boundary no match", &re.Test("concatenate"), False);
+   
+   
+   /* ===================================================================
+      2. Replace() — Global replacement
+      =================================================================== */
+   &iSection = "Replace";
+   
+   /* 2.01 Simple literal replacement */
+   
+   &re.Init("cat");
+   %This.AssertEqual("2.01 simple literal", &re.Replace("the cat sat on the cat mat", "dog"), "the dog sat on the dog mat");
+   
+   /* 2.02 No match -> original */
+   &re.Init("xyz");
+   %This.AssertEqual("2.02 no match", &re.Replace("hello world", "replaced"), "hello world");
+   
+   /* 2.03 $0 full match */
+   &re.Init("\d+");
+   %This.AssertEqual("2.03 $0 full match", &re.Replace("order 42 and 99", "[$0]"), "order [42] and [99]");
+   
+   /* 2.04 $& full match alias */
+   &re.Init("\w+");
+   %This.AssertEqual("2.04 $& alias", &re.Replace("hi there", "<$&>"), "<hi> <there>");
+   
+   /* 2.05 $1 $2 numbered groups */
+   &re.Init("(\w+)@(\w+)");
+   %This.AssertEqual("2.05 numbered groups", &re.Replace("user@host", "$2=$1"), "host=user");
+   
+   /* 2.06 ${1} braced numbered */
+   &re.Init("(\w+)@(\w+)");
+   %This.AssertEqual("2.06 braced numbered", &re.Replace("user@host", "${2}=${1}"), "host=user");
+   
+   /* 2.07 ${name} named group */
+   &re.Init("(?<user>\w+)@(?<domain>\w+)");
+   %This.AssertEqual("2.07 named group", &re.Replace("tim@example", "${domain}/${user}"), "example/tim");
+   
+   /* 2.08 $$ literal dollar */
+   &re.Init("\d+");
+   %This.AssertEqual("2.08 literal dollar", &re.Replace("price 100", "$$$0"), "price $100");
+   
+   /* 2.09 $` pre-match */
+   &re.Init("XX");
+   %This.AssertEqual("2.09 pre-match", &re.Replace("abcXXdef", "[$`]"), "abc[abc]def");
+   
+   /* 2.10 $' post-match */
+   &re.Init("XX");
+   %This.AssertEqual("2.10 post-match", &re.Replace("abcXXdef", "[$']"), "abc[def]def");
+   
+   /* 2.11 \n in replacement */
+   &re.Init(", ");
+   %This.AssertEqual("2.11 newline", &re.Replace("a, b, c", "\n"), "a" | Char(10) | "b" | Char(10) | "c");
+   
+   /* 2.12 \1 backreference */
+   &re.Init("(\w+) (\w+)");
+   %This.AssertEqual("2.12 backslash backref", &re.Replace("hello world", "\1-\2"), "hello-world");
+   
+   /* 2.13 Replace all occurrences */
+   &re.Init("a");
+   %This.AssertEqual("2.13 replace all", &re.Replace("banana", "o"), "bonono");
+   
+   /* 2.14 Empty replacement (deletion) */
+   &re.Init("\s+");
+   %This.AssertEqual("2.14 deletion", &re.Replace("hello   world   test", ""), "helloworldtest");
+   
+   /* 2.15 Empty subject */
+   &re.Init("x");
+   %This.AssertEqual("2.15 empty subject", &re.Replace("", "y"), "");
+   
+   /* 2.16 Match at start */
+   &re.Init("^hello");
+   %This.AssertEqual("2.16 match at start", &re.Replace("hello world", "goodbye"), "goodbye world");
+   
+   /* 2.17 Match at end */
+   &re.Init("world$");
+   %This.AssertEqual("2.17 match at end", &re.Replace("hello world", "earth"), "hello earth");
+   
+   /* 2.18 Two-digit fallback: $12 with only 2 groups -> group 1 + "2" */
+   &re.Init("(A)(B)");
+   %This.AssertEqual("2.18 two-digit fallback", &re.Replace("AB", "$12"), "A2");
+   
+   /* 2.19 Two-digit with 12 groups -> group 12 */
+   &re.Init("(a)(b)(c)(d)(e)(f)(g)(h)(i)(j)(k)(l)");
+   %This.AssertEqual("2.19 twelve groups", &re.Replace("abcdefghijkl", "$12"), "l");
+   
+   /* 2.20 Unmatched group -> empty */
+   &re.Init("(a)|(b)");
+   %This.AssertEqual("2.20 unmatched group", &re.Replace("a", "[$1][$2]"), "[a][]");
+   
+   /* 2.21 Consecutive single-char matches */
+   &re.Init("\d");
+   %This.AssertEqual("2.21 consecutive", &re.Replace("a1b2c3d", "X"), "aXbXcXd");
+   
+   /* 2.22 Non-overlapping */
+   &re.Init("aa");
+   %This.AssertEqual("2.22 non-overlapping", &re.Replace("aaaa", "X"), "XX");
+   
+   /* 2.23 Trailing $ */
+   &re.Init("x");
+   %This.AssertEqual("2.23 trailing dollar", &re.Replace("x", "cost$"), "cost$");
+   
+   /* 2.24 Unknown $ escape -> literal */
+   &re.Init("x");
+   %This.AssertEqual("2.24 unknown dollar", &re.Replace("x", "$z"), "$z");
+   
+   /* 2.25 Trailing backslash */
+   &re.Init("x");
+   %This.AssertEqual("2.25 trailing backslash", &re.Replace("x", "end\"), "end\");
+   
+   /* 2.26 \\ -> single backslash */
+   &re.Init("x");
+   %This.AssertEqual("2.26 escaped backslash", &re.Replace("x", "a\b"), "a\b");
+   
+   /* 2.27 \t in replacement */
+   &re.Init("x");
+   %This.AssertEqual("2.27 tab", &re.Replace("x", "a\tb"), "a" | Char(9) | "b");
+   
+   /* 2.28 \r in replacement */
+   &re.Init("x");
+   %This.AssertEqual("2.28 cr", &re.Replace("x", "a\rb"), "a" | Char(13) | "b");
+   
+   /* 2.29 ${0} braced full match */
+   &re.Init("\d+");
+   %This.AssertEqual("2.29 braced full match", &re.Replace("val=42", "${0}!"), "val=42!");
+   
+   /* 2.30 Malformed ${...no close */
+   &re.Init("x");
+   %This.AssertEqual("2.30 malformed brace", &re.Replace("x", "${oops"), "${oops");
+   
+   /* 2.31 Case insensitive replace all */
+   
+   &re.IgnoreCase = True;
+   &re.Init("cat");
+   %This.AssertEqual("2.31 case insensitive", &re.Replace("Cat CAT cat", "dog"), "dog dog dog");
+   
+   /* 2.32 Reverse groups */
+   
+   &re.Init("(a)(b)(c)");
+   %This.AssertEqual("2.32 reverse groups", &re.Replace("abc", "$3$2$1"), "cba");
+   
+   /* 2.33 $0 with groups */
+   &re.Init("(\d+)-(\d+)");
+   %This.AssertEqual("2.33 $0 with groups", &re.Replace("12-34", "[$0:$1:$2]"), "[12-34:12:34]");
+   
+   /* 2.34 Group beyond count -> empty */
+   &re.Init("(a)");
+   %This.AssertEqual("2.34 beyond count", &re.Replace("a", "$9"), "");
+   
+   /* 2.35 Consecutive $$ */
+   &re.Init("x");
+   %This.AssertEqual("2.35 consecutive dollars", &re.Replace("x", "$$$$"), "$$");
+   
+   /* 2.36 All \1-\9 backrefs */
+   &re.Init("(a)(b)(c)(d)(e)(f)(g)(h)(i)");
+   %This.AssertEqual("2.36 all backrefs", &re.Replace("abcdefghi", "\9\8\7\6\5\4\3\2\1"), "ihgfedcba");
+   
+   /* 2.37 Unknown \escape -> literal */
+   &re.Init("x");
+   %This.AssertEqual("2.37 unknown backslash", &re.Replace("x", "\q"), "\q");
+   
+   /* 2.38 Mixed $N and ${name} */
+   &re.Init("(?<first>\w+) (\w+)");
+   %This.AssertEqual("2.38 mixed refs", &re.Replace("hello world", "${first}-$2"), "hello-world");
+   
+   /* 2.39 ${name} non-existent -> empty */
+   &re.Init("(a)");
+   %This.AssertEqual("2.39 non-existent name", &re.Replace("a", "${nope}"), "");
+   
+   /* 2.40 Entire subject replaced */
+   &re.Init("^.*$");
+   %This.AssertEqual("2.40 entire subject", &re.Replace("everything", "nothing"), "nothing");
+   
+   
+   /* ===================================================================
+      3. ReplaceFirst() — Single replacement
+      =================================================================== */
+   &iSection = "ReplaceFirst";
+   
+   /* 3.01 Only first occurrence */
+   
+   &re.Init("cat");
+   %This.AssertEqual("3.01 first only", &re.ReplaceFirst("cat cat cat", "dog"), "dog cat cat");
+   
+   /* 3.02 No match -> original */
+   &re.Init("xyz");
+   %This.AssertEqual("3.02 no match", &re.ReplaceFirst("hello", "bye"), "hello");
+   
+   /* 3.03 Group references */
+   &re.Init("(\d+)-(\d+)");
+   %This.AssertEqual("3.03 group refs", &re.ReplaceFirst("123-456 and 789-012", "$2-$1"), "456-123 and 789-012");
+   
+   /* 3.04 Named group */
+   &re.Init("(?<y>\d{4})-(?<m>\d{2})");
+   %This.AssertEqual("3.04 named first", &re.ReplaceFirst("2024-03 and 2024-04", "${m}/${y}"), "03/2024 and 2024-04");
+   
+   /* 3.05 Match at start */
+   &re.Init("\d+");
+   %This.AssertEqual("3.05 match at start", &re.ReplaceFirst("42abc99", "NUM"), "NUMabc99");
+   
+   /* 3.06 Match at end */
+   &re.Init("\d+");
+   %This.AssertEqual("3.06 match at end", &re.ReplaceFirst("abc99", "NUM"), "abcNUM");
+   
+   /* 3.07 Entire string */
+   &re.Init("^.*$");
+   %This.AssertEqual("3.07 entire string", &re.ReplaceFirst("everything", "nothing"), "nothing");
+   
+   /* 3.08 Empty subject */
+   &re.Init("x");
+   %This.AssertEqual("3.08 empty subject", &re.ReplaceFirst("", "y"), "");
+   
+   /* 3.09 $0 in first */
+   &re.Init("[A-Z]+");
+   %This.AssertEqual("3.09 $0 first", &re.ReplaceFirst("ABC def GHI", "[$0]"), "[ABC] def GHI");
+   
+   /* 3.10 Deletion */
+   &re.Init("\s+");
+   %This.AssertEqual("3.10 delete first ws", &re.ReplaceFirst("hello   world   test", ""), "helloworld   test");
+   
+   /* 3.11 $` and $' on first match */
+   &re.Init("BB");
+   %This.AssertEqual("3.11 pre/post first", &re.ReplaceFirst("aaBBccBBdd", "[$`|$']"), "aa[aa|ccBBdd]ccBBdd");
+   
+   /* 3.12 Replace vs ReplaceFirst comparison */
+   &re.Init("o");
+   Local string &replAll = &re.Replace("foo boo", "0");
+   &re.Init("o");
+   Local string &replFirst = &re.ReplaceFirst("foo boo", "0");
+   %This.AssertEqual("3.12a replace all", &replAll, "f00 b00");
+   %This.AssertEqual("3.12b replace first", &replFirst, "f0o boo");
+   
+   
+   /* ===================================================================
+      4. ExecAll() — Find all matches
+      =================================================================== */
+   &iSection = "ExecAll";
+   
+   /* 4.01 Multiple simple matches */
+   
+   &re.Init("\d+");
+   &allMatches = &re.ExecAll("abc 123 def 456 ghi 789");
+   %This.AssertArrayCount("4.01 count", &allMatches, 3);
+   %This.AssertExecAllMatch("4.01 match 1", &allMatches, 1, CreateArray("123"));
+   %This.AssertExecAllMatch("4.01 match 2", &allMatches, 2, CreateArray("456"));
+   %This.AssertExecAllMatch("4.01 match 3", &allMatches, 3, CreateArray("789"));
+   
+   /* 4.02 No matches */
+   &re.Init("\d+");
+   &allMatches = &re.ExecAll("no numbers here");
+   %This.AssertArrayCount("4.02 no matches", &allMatches, 0);
+   
+   /* 4.03 Matches with capture groups */
+   &re.Init("(\w+)=(\w+)");
+   &allMatches = &re.ExecAll("a=1 b=2 c=3");
+   %This.AssertArrayCount("4.03 count", &allMatches, 3);
+   %This.AssertExecAllMatch("4.03 match 1", &allMatches, 1, CreateArray("a=1", "a", "1"));
+   %This.AssertExecAllMatch("4.03 match 2", &allMatches, 2, CreateArray("b=2", "b", "2"));
+   %This.AssertExecAllMatch("4.03 match 3", &allMatches, 3, CreateArray("c=3", "c", "3"));
+   
+   /* 4.04 Adjacent single-char matches */
+   &re.Init("\d");
+   &allMatches = &re.ExecAll("12345");
+   %This.AssertArrayCount("4.04 adjacent", &allMatches, 5);
+   %This.AssertExecAllMatch("4.04 first", &allMatches, 1, CreateArray("1"));
+   %This.AssertExecAllMatch("4.04 last", &allMatches, 5, CreateArray("5"));
+   
+   /* 4.05 Single match */
+   &re.Init("needle");
+   &allMatches = &re.ExecAll("find the needle in haystack");
+   %This.AssertArrayCount("4.05 single match", &allMatches, 1);
+   %This.AssertExecAllMatch("4.05 match", &allMatches, 1, CreateArray("needle"));
+   
+   /* 4.06 Empty subject */
+   &re.Init("\d+");
+   &allMatches = &re.ExecAll("");
+   %This.AssertArrayCount("4.06 empty subject", &allMatches, 0);
+   
+   /* 4.07 Non-overlapping */
+   &re.Init("aa");
+   &allMatches = &re.ExecAll("aaaa");
+   %This.AssertArrayCount("4.07 non-overlapping", &allMatches, 2);
+   
+   /* 4.08 Alternation across matches */
+   &re.Init("cat|dog");
+   &allMatches = &re.ExecAll("I have a cat and a dog and a cat");
+   %This.AssertArrayCount("4.08 alt count", &allMatches, 3);
+   %This.AssertExecAllMatch("4.08 match 1", &allMatches, 1, CreateArray("cat"));
+   %This.AssertExecAllMatch("4.08 match 2", &allMatches, 2, CreateArray("dog"));
+   %This.AssertExecAllMatch("4.08 match 3", &allMatches, 3, CreateArray("cat"));
+   
+   /* 4.09 Optional group */
+   &re.Init("(\d+)([a-z])?");
+   &allMatches = &re.ExecAll("12a 34 56b");
+   %This.AssertArrayCount("4.09 optional count", &allMatches, 3);
+   %This.AssertExecAllMatch("4.09 match 1", &allMatches, 1, CreateArray("12a", "12", "a"));
+   %This.AssertExecAllMatch("4.09 match 2", &allMatches, 2, CreateArray("34", "34", ""));
+   %This.AssertExecAllMatch("4.09 match 3", &allMatches, 3, CreateArray("56b", "56", "b"));
+   
+   /* 4.10 Match at start and end */
+   &re.Init("[a-z]+");
+   &allMatches = &re.ExecAll("abc 123 xyz");
+   %This.AssertArrayCount("4.10 start and end", &allMatches, 2);
+   %This.AssertExecAllMatch("4.10 first", &allMatches, 1, CreateArray("abc"));
+   %This.AssertExecAllMatch("4.10 last", &allMatches, 2, CreateArray("xyz"));
+   
+   /* 4.11 Entire string is one match */
+   &re.Init("^.*$");
+   &allMatches = &re.ExecAll("everything");
+   %This.AssertArrayCount("4.11 entire string", &allMatches, 1);
+   %This.AssertExecAllMatch("4.11 match", &allMatches, 1, CreateArray("everything"));
+   
+   /* 4.12 Case insensitive */
+   
+   &re.IgnoreCase = True;
+   &re.Init("cat");
+   &allMatches = &re.ExecAll("Cat CAT cat cAt");
+   %This.AssertArrayCount("4.12 case insensitive", &allMatches, 4);
+   
+   /* 4.13 Named groups across matches */
+   
+   &re.Init("(?<key>\w+):(?<val>\w+)");
+   &allMatches = &re.ExecAll("a:1 b:2 c:3");
+   %This.AssertArrayCount("4.13 named count", &allMatches, 3);
+   %This.AssertExecAllMatch("4.13 match 1", &allMatches, 1, CreateArray("a:1", "a", "1"));
+   %This.AssertExecAllMatch("4.13 match 3", &allMatches, 3, CreateArray("c:3", "c", "3"));
+   
+   /* 4.14 Single character subject */
+   
+   &re.Init(".");
+   &allMatches = &re.ExecAll("x");
+   %This.AssertArrayCount("4.14 single char", &allMatches, 1);
+   
+   /* 4.15 Multiline ExecAll */
+   
+   &re.Multiline = True;
+   &re.Init("^\w+");
+   &allMatches = &re.ExecAll("hello" | Char(10) | "world" | Char(10) | "test");
+   %This.AssertArrayCount("4.15 multiline", &allMatches, 3);
+   %This.AssertExecAllMatch("4.15 line 1", &allMatches, 1, CreateArray("hello"));
+   %This.AssertExecAllMatch("4.15 line 2", &allMatches, 2, CreateArray("world"));
+   %This.AssertExecAllMatch("4.15 line 3", &allMatches, 3, CreateArray("test"));
+   
+   /* 4.16 Nested groups */
+   
+   &re.Init("((\d+)([a-z]))");
+   &allMatches = &re.ExecAll("12a 34b 56c");
+   %This.AssertArrayCount("4.16 nested count", &allMatches, 3);
+   %This.AssertExecAllMatch("4.16 match 1", &allMatches, 1, CreateArray("12a", "12a", "12", "a"));
+   %This.AssertExecAllMatch("4.16 match 2", &allMatches, 2, CreateArray("34b", "34b", "34", "b"));
+   
+   
+   /* ===================================================================
+      5. Split() — Split without captures
+      =================================================================== */
+   &iSection = "Split";
+   
+   /* 5.01 Comma split */
+   
+   &re.Init(",");
+   &splitResult = &re.Split("a,b,c");
+   %This.AssertArrayEqual("5.01 comma", &splitResult, CreateArray("a", "b", "c"));
+   
+   /* 5.02 Whitespace split */
+   &re.Init("\s+");
+   &splitResult = &re.Split("hello   world   test");
+   %This.AssertArrayEqual("5.02 whitespace", &splitResult, CreateArray("hello", "world", "test"));
+   
+   /* 5.03 No match */
+   &re.Init(",");
+   &splitResult = &re.Split("no commas here");
+   %This.AssertArrayEqual("5.03 no match", &splitResult, CreateArray("no commas here"));
+   
+   /* 5.04 Leading empty */
+   &re.Init(",");
+   &splitResult = &re.Split(",a,b");
+   %This.AssertArrayEqual("5.04 leading empty", &splitResult, CreateArray("", "a", "b"));
+   
+   /* 5.05 Trailing empty */
+   &re.Init(",");
+   &splitResult = &re.Split("a,b,");
+   %This.AssertArrayEqual("5.05 trailing empty", &splitResult, CreateArray("a", "b", ""));
+   
+   /* 5.06 Consecutive delimiters */
+   &re.Init(",");
+   &splitResult = &re.Split("a,,b,,,c");
+   %This.AssertArrayEqual("5.06 consecutive", &splitResult, CreateArray("a", "", "b", "", "", "c"));
+   
+   /* 5.07 Empty subject */
+   &re.Init(",");
+   &splitResult = &re.Split("");
+   %This.AssertArrayEqual("5.07 empty subject", &splitResult, CreateArray(""));
+   
+   /* 5.08 Multi-char delimiter */
+   &re.Init("::");
+   &splitResult = &re.Split("a::b::c");
+   %This.AssertArrayEqual("5.08 multi-char", &splitResult, CreateArray("a", "b", "c"));
+   
+   /* 5.09 Character class delimiter */
+   &re.Init("[,;]");
+   &splitResult = &re.Split("a,b;c,d");
+   %This.AssertArrayEqual("5.09 char class", &splitResult, CreateArray("a", "b", "c", "d"));
+   
+   /* 5.10 Single char no match */
+   &re.Init(",");
+   &splitResult = &re.Split("x");
+   %This.AssertArrayEqual("5.10 single char", &splitResult, CreateArray("x"));
+   
+   /* 5.11 Split on digit */
+   &re.Init("\d");
+   &splitResult = &re.Split("a1b2c3d");
+   %This.AssertArrayEqual("5.11 digit split", &splitResult, CreateArray("a", "b", "c", "d"));
+   
+   /* 5.12 Leading and trailing whitespace */
+   &re.Init("\s+");
+   &splitResult = &re.Split("  a  b  ");
+   %This.AssertArrayEqual("5.12 lead/trail ws", &splitResult, CreateArray("", "a", "b", ""));
+   
+   /* 5.13 Pipe delimiter */
+   &re.Init("\|");
+   &splitResult = &re.Split("a|b|c");
+   %This.AssertArrayEqual("5.13 pipe", &splitResult, CreateArray("a", "b", "c"));
+   
+   
+   /* ===================================================================
+      6. SplitWithCaptures() — Split with captured groups
+      =================================================================== */
+   &iSection = "SplitWithCaptures";
+   
+   /* 6.01 Single capture interleaved */
+   
+   &re.Init("(,)");
+   &splitResult = &re.SplitWithCaptures("a,b,c");
+   %This.AssertArrayEqual("6.01 interleaved", &splitResult, CreateArray("a", ",", "b", ",", "c"));
+   
+   /* 6.02 Multiple capture groups */
+   &re.Init("(,)(\s*)");
+   &splitResult = &re.SplitWithCaptures("a, b, c");
+   %This.AssertArrayEqual("6.02 multi caps", &splitResult, CreateArray("a", ",", " ", "b", ",", " ", "c"));
+   
+   /* 6.03 Alternation with non-participating groups */
+   &re.Init("(X)|(Y)");
+   &splitResult = &re.SplitWithCaptures("aXbYc");
+   %This.AssertArrayEqual("6.03 alt captures", &splitResult, CreateArray("a", "X", "", "b", "", "Y", "c"));
+   
+   /* 6.04 No captures -> same as Split */
+   &re.Init(",");
+   &splitResult = &re.SplitWithCaptures("a,b,c");
+   %This.AssertArrayEqual("6.04 no captures", &splitResult, CreateArray("a", "b", "c"));
+   
+   /* 6.05 Empty subject */
+   &re.Init("(,)");
+   &splitResult = &re.SplitWithCaptures("");
+   %This.AssertArrayEqual("6.05 empty subject", &splitResult, CreateArray(""));
+   
+   /* 6.06 No match */
+   &re.Init("(,)");
+   &splitResult = &re.SplitWithCaptures("no commas");
+   %This.AssertArrayEqual("6.06 no match", &splitResult, CreateArray("no commas"));
+   
+   /* 6.07 Leading delimiter */
+   &re.Init("(,)");
+   &splitResult = &re.SplitWithCaptures(",a,b");
+   %This.AssertArrayEqual("6.07 leading", &splitResult, CreateArray("", ",", "a", ",", "b"));
+   
+   /* 6.08 Trailing delimiter */
+   &re.Init("(,)");
+   &splitResult = &re.SplitWithCaptures("a,b,");
+   %This.AssertArrayEqual("6.08 trailing", &splitResult, CreateArray("a", ",", "b", ",", ""));
+   
+   /* 6.09 Named capture */
+   &re.Init("(?<sep>[,;])");
+   &splitResult = &re.SplitWithCaptures("a,b;c");
+   %This.AssertArrayEqual("6.09 named", &splitResult, CreateArray("a", ",", "b", ";", "c"));
+   
+   /* 6.10 Multi-char match captured */
+   &re.Init("(\s*,\s*)");
+   &splitResult = &re.SplitWithCaptures("a , b , c");
+   %This.AssertArrayEqual("6.10 multi-char", &splitResult, CreateArray("a", " , ", "b", " , ", "c"));
+   
+   /* 6.11 Consecutive delimiters with captures */
+   &re.Init("(,)");
+   &splitResult = &re.SplitWithCaptures("a,,b");
+   %This.AssertArrayEqual("6.11 consecutive", &splitResult, CreateArray("a", ",", "", ",", "b"));
+   
+   /* 6.12 Three groups */
+   &re.Init("(\s*)(,)(\s*)");
+   &splitResult = &re.SplitWithCaptures("a , b , c");
+   %This.AssertArrayEqual("6.12 three groups", &splitResult, CreateArray("a", " ", ",", " ", "b", " ", ",", " ", "c"));
+   
+   
+   /* ===================================================================
+      7. Integration / Combined scenarios
+      =================================================================== */
+   &iSection = "Integration";
+   
+   /* 7.01 Three-letter words */
+   
+   &re.Init("\b\w{3}\b");
+   &allMatches = &re.ExecAll("the cat sat hat");
+   %This.AssertArrayCount("7.01 three-letter words", &allMatches, 4);
+   
+   /* 7.02 Date reformat global */
+   &re.Init("(\d{2})/(\d{2})/(\d{4})");
+   %This.AssertEqual("7.02 date reformat", &re.Replace("Born 03/15/1990 and 07/04/2000", "$3-$1-$2"), "Born 1990-03-15 and 2000-07-04");
+   
+   /* 7.03 Date reformat first only */
+   &re.Init("(\d{2})/(\d{2})/(\d{4})");
+   %This.AssertEqual("7.03 date first", &re.ReplaceFirst("Born 03/15/1990 and 07/04/2000", "$3-$1-$2"), "Born 1990-03-15 and 07/04/2000");
+   
+   /* 7.04 Split and ExecAll consistency */
+   &re.Init(",\s*");
+   &splitResult = &re.Split("a, b, c, d");
+   %This.AssertArrayEqual("7.04a split csv", &splitResult, CreateArray("a", "b", "c", "d"));
+   
+   &re.Init("[^,\s]+");
+   &allMatches = &re.ExecAll("a, b, c, d");
+   %This.AssertArrayCount("7.04b exec csv", &allMatches, 4);
+   %This.AssertExecAllMatch("7.04b first", &allMatches, 1, CreateArray("a"));
+   %This.AssertExecAllMatch("7.04b last", &allMatches, 4, CreateArray("d"));
+   
+   /* 7.05 Test + Exec consistency */
+   &re.Init("(\d+)\.(\d+)\.(\d+)");
+   %This.AssertBool("7.05a version test", &re.Test("version 1.2.3"), True);
+   Local array of string &verMatch = &re.Exec("version 1.2.3");
+   %This.AssertEqual("7.05b full", &verMatch [1], "1.2.3");
+   %This.AssertEqual("7.05c major", &verMatch [2], "1");
+   %This.AssertEqual("7.05d minor", &verMatch [3], "2");
+   %This.AssertEqual("7.05e patch", &verMatch [4], "3");
+   
+   /* 7.06 Named capture Replace + ExecAll */
+   &re.Init("(?<key>\w+):(?<val>\w+)");
+   &allMatches = &re.ExecAll("a:1 b:2 c:3");
+   %This.AssertArrayCount("7.06a kv count", &allMatches, 3);
+   %This.AssertEqual("7.06b kv replace", &re.Replace("a:1 b:2 c:3", "${val}=${key}"), "1=a 2=b 3=c");
+   
+   /* 7.07 DotAll with Replace */
+   
+   &re.DotAll = True;
+   &re.Init("<p>(.*?)</p>");
+   Local string &html = "<p>line1" | Char(10) | "line2</p>";
+   %This.AssertEqual("7.07 dotall replace", &re.Replace(&html, "[$1]"), "[line1" | Char(10) | "line2]");
+   
+   /* 7.08 Escape + Test round trip */
+   
+   Local string &dangerous = "price is $100.00 (USD)";
+   Local string &escaped = &re.Escape(&dangerous);
+   &re.Init(&escaped);
+   %This.AssertBool("7.08a escape roundtrip", &re.Test(&dangerous), True);
+   %This.AssertBool("7.08b no false positive", &re.Test("price is 100 USD"), False);
+   
+   /* 7.09 Replace with lookahead (comma insertion) */
+   
+   &re.Init("(\d)(?=(\d{3})+(?!\d))");
+   %This.AssertEqual("7.09 comma insert", &re.Replace("1234567", "$1,"), "1,234,567");
+   
+   /* 7.10 SplitWithCaptures then rejoin */
+   
+   &re.Init("(\s*,\s*)");
+   &splitResult = &re.SplitWithCaptures("a, b, c");
+   Local string &joined = "";
+   Local number &si;
+   For &si = 1 To &splitResult.Len Step 2
+      If &si > 1 Then
+         &joined = &joined | " | ";
+      End-If;
+      &joined = &joined | &splitResult [&si];
+   End-For;
+   %This.AssertEqual("7.10 rejoin", &joined, "a | b | c");
+   
+   /* 7.11 Replace HTML tags with backreference */
+   
+   &re.Init("<b>([^<]*)</b>");
+   %This.AssertEqual("7.11 html bold strip", &re.Replace("<b>bold</b> text", "$1"), "bold text");
+   
+   /* 7.12 ExecAll email extraction */
+   &re.Init("(\w+)@(\w+\.\w+)");
+   &allMatches = &re.ExecAll("Contact alice@example.com or bob@test.org");
+   %This.AssertArrayCount("7.12a email count", &allMatches, 2);
+   %This.AssertExecAllMatch("7.12b email 1", &allMatches, 1, CreateArray("alice@example.com", "alice", "example.com"));
+   %This.AssertExecAllMatch("7.12c email 2", &allMatches, 2, CreateArray("bob@test.org", "bob", "test.org"));
+   
+   /* 7.13 Multiple replaces in sequence (re-init) */
+   
+   &re.Init("\d+");
+   Local string &step1 = &re.Replace("a1b2c3", "[$0]");
+   %This.AssertEqual("7.13a step1", &step1, "a[1]b[2]c[3]");
+   
+   &re.Init("\[(\d+)\]");
+   Local string &step2 = &re.Replace(&step1, "($1)");
+   %This.AssertEqual("7.13b step2", &step2, "a(1)b(2)c(3)");
+   
+   /* 7.14 ExecAll with word boundaries */
+   &re.Init("\b[A-Z][a-z]+\b");
+   &allMatches = &re.ExecAll("Hello World From Here");
+   %This.AssertArrayCount("7.14 capitalized words", &allMatches, 4);
+   
+   /* 7.15 Replace with $0 wrapping every match */
+   &re.Init("\b\w+\b");
+   %This.AssertEqual("7.15 wrap words", &re.Replace("hi there", "[$0]"), "[hi] [there]");
+   
+   
+   /* ===================================================================
+      8. Backreference Tests
+      =================================================================== */
+   &iSection = "Backreferences";
+   
+   /* 8.01 Basic \1 backreference */
+   
+   &re.Init("(\w+) \1");
+   Local array of string &br01 = &re.Exec("the the");
+   %This.AssertEqual("8.01 basic backref match", &br01 [1], "the the");
+   %This.AssertEqual("8.01 basic backref group", &br01 [2], "the");
+   
+   /* 8.02 Backref no match (different words) */
+   &re.Init("(\w+) \1");
+   %This.AssertBool("8.02 backref no match", &re.Test("the cat"), False);
+   
+   /* 8.03 Backref in replacement */
+   &re.Init("(\w+) \1");
+   %This.AssertEqual("8.03 backref replace", &re.Replace("the the", "$1-$1"), "the-the");
+   
+   /* 8.04 Multiple backrefs */
+   &re.Init("(a)(b)\2\1");
+   %This.AssertBool("8.04 multi backref", &re.Test("abba"), True);
+   
+   /* 8.05 Multi backref no match */
+   &re.Init("(a)(b)\2\1");
+   %This.AssertBool("8.05 multi backref fail", &re.Test("abab"), False);
+   
+   /* 8.06 Backref with alternation */
+   &re.Init("(cat|dog) and \1");
+   %This.AssertBool("8.06a cat and cat", &re.Test("cat and cat"), True);
+   %This.AssertBool("8.06b dog and dog", &re.Test("dog and dog"), True);
+   %This.AssertBool("8.06c cat and dog", &re.Test("cat and dog"), False);
+   
+   /* 8.07 Backref with quantifier on group */
+   &re.Init("(\w+)-\1");
+   %This.AssertBool("8.07 abc-abc", &re.Test("abc-abc"), True);
+   %This.AssertBool("8.07 abc-def", &re.Test("abc-def"), False);
+   
+   /* 8.08 Case insensitive backref */
+   
+   &re.IgnoreCase = True;
+   &re.Init("(\w+) \1");
+   %This.AssertBool("8.08 case insensitive", &re.Test("Hello HELLO"), True);
+   
+   /* 8.09 Backref to empty group match */
+   
+   &re.Init("(a?)b\1");
+   %This.AssertBool("8.09a ab-a matches aba", &re.Test("aba"), True);
+   %This.AssertBool("8.09b empty group matches b", &re.Test("b"), True);
+   
+   /* 8.10 Backref to unset group (should fail) */
+   &re.Init("(a)|\1b");
+   %This.AssertBool("8.10 unset group", &re.Test("a"), True);
+   
+   /* 8.11 HTML tag matching with backreference */
+   &re.Init("<(\w+)>([^<]*)</\1>");
+   Local array of string &br11 = &re.Exec("<b>bold</b>");
+   %This.AssertEqual("8.11a full match", &br11 [1], "<b>bold</b>");
+   %This.AssertEqual("8.11b tag name", &br11 [2], "b");
+   %This.AssertEqual("8.11c content", &br11 [3], "bold");
+   
+   /* 8.12 HTML tag mismatch */
+   &re.Init("<(\w+)>([^<]*)</\1>");
+   %This.AssertBool("8.12 tag mismatch", &re.Test("<b>bold</i>"), False);
+   
+   /* 8.13 Replace using pattern backref */
+   &re.Init("<(\w+)>([^<]*)</\1>");
+   %This.AssertEqual("8.13 strip html", &re.Replace("<b>bold</b> and <i>italic</i>", "$2"), "bold and italic");
+   
+   /* 8.14 Named backreference \k<name> */
+   &re.Init("(?<word>\w+) \k<word>");
+   %This.AssertBool("8.14a named match", &re.Test("the the"), True);
+   %This.AssertBool("8.14b named no match", &re.Test("the cat"), False);
+   
+   /* 8.15 Named backref with replace */
+   &re.Init("(?<tag>\w+):(?<val>[^;]+);(?:\k<tag>):(?<val2>[^;]+)");
+   Local array of string &br15 = &re.Exec("color:red;color:blue");
+   %This.AssertEqual("8.15 named backref match", &br15 [1], "color:red;color:blue");
+   %This.AssertEqual("8.15 tag", &br15 [2], "color");
+   
+   /* 8.16 Two-digit backref with 10+ groups */
+   &re.Init("(a)(b)(c)(d)(e)(f)(g)(h)(i)(j)\10");
+   %This.AssertBool("8.16 group 10 backref", &re.Test("abcdefghijj"), True);
+   %This.AssertBool("8.16 group 10 no match", &re.Test("abcdefghijk"), False);
+   
+   /* 8.17 Two-digit fallback: \12 with only 2 groups -> \1 + literal "2" */
+   &re.Init("(a)(b)\12");
+   %This.AssertBool("8.17 fallback to group1+lit", &re.Test("aba2"), True);
+   
+   /* 8.18 Backref in ExecAll */
+   &re.Init("(\w)\1");
+   &allMatches = &re.ExecAll("aabbccxyz");
+   %This.AssertArrayCount("8.18 double chars count", &allMatches, 3);
+   %This.AssertExecAllMatch("8.18 match 1", &allMatches, 1, CreateArray("aa", "a"));
+   %This.AssertExecAllMatch("8.18 match 2", &allMatches, 2, CreateArray("bb", "b"));
+   %This.AssertExecAllMatch("8.18 match 3", &allMatches, 3, CreateArray("cc", "c"));
+   
+   /* 8.19 Backref with split */
+   &re.Init("(.)\1");
+   &splitResult = &re.Split("xaabbbccd");
+   %This.AssertEqual("8.19 split first", &splitResult [1], "x");
+   %This.AssertEqual("8.19 split second", &splitResult [2], "");
+   
+   /* 8.20 Nested group with backref */
+   &re.Init("((\w)\w)\2");
+   %This.AssertBool("8.20 nested backref", &re.Test("aba"), True);
+   
+   /* 8.21 Backref with quantifier on the backref itself */
+   &re.Init("(\w)\1+");
+   %This.AssertBool("8.21a repeated backref", &re.Test("aaa"), True);
+   %This.AssertBool("8.21b single no repeat", &re.Test("abc"), False);
+   Local array of string &br21 = &re.Exec("aaa");
+   %This.AssertEqual("8.21c full match", &br21 [1], "aaa");
+   
+   /* 8.22 \k with single-quote syntax */
+   &re.Init("(?<w>\w+) \k'w'");
+   %This.AssertBool("8.22 single-quote named", &re.Test("foo foo"), True);
+   
+   /* 8.23 Backref at start of alternation branch */
+   &re.Init("(a)(\1|b)");
+   %This.AssertBool("8.23a backref in alt", &re.Test("aa"), True);
+   %This.AssertBool("8.23b literal in alt", &re.Test("ab"), True);
+   %This.AssertBool("8.23c fail", &re.Test("ac"), False);
+   
+   
+   /* ===================================================================
+      9. Backreferences in Lookbehinds
+      =================================================================== */
+   &iSection = "Backref in Lookbehind";
+   
+   /* 9.01 Basic: fixed-width group backref in lookbehind */
+   
+   &re.Init("(ab)cd(?<=\1cd)");
+   %This.AssertBool("9.01 fixed backref in lookbehind", &re.Test("abcd"), True);
+   
+   /* 9.02 No match when lookbehind backref doesn't align */
+   
+   &re.Init("(ab)cd(?<=\1cd)");
+   %This.AssertBool("9.02 lookbehind backref mismatch", &re.Test("xxcd"), False);
+   
+   /* 9.03 Named group backref in lookbehind */
+   
+   &re.Init("(?<tag>ab)cd(?<=\k<tag>cd)");
+   %This.AssertBool("9.03 named backref lookbehind", &re.Test("abcd"), True);
+   
+   /* 9.04 Named group backref in lookbehind - no match */
+   
+   &re.Init("(?<tag>ab)cd(?<=\k<tag>cd)");
+   %This.AssertBool("9.04 named backref lookbehind fail", &re.Test("xycd"), False);
+   
+   /* 9.05 Backref to fixed quantifier group {n} */
+   
+   &re.Init("(\w{3})x(?<=\1x)");
+   %This.AssertBool("9.05a fixed quant backref", &re.Test("abcx"), True);
+   %This.AssertBool("9.05b fixed quant no match", &re.Test("abx"), False);
+   
+   /* 9.06 Backref to single char group */
+   
+   &re.Init("(a)b(?<=\1b)");
+   %This.AssertBool("9.06 single char backref lookbehind", &re.Test("ab"), True);
+   
+   /* 9.07 Backref to multi-char literal group */
+   
+   &re.Init("(hello)world(?<=\1world)");
+   %This.AssertBool("9.07 multi-char lookbehind", &re.Test("helloworld"), True);
+   
+   /* 9.08 Variable-width group backref in lookbehind should fail to compile */
+   Local boolean &compiled = True;
+   try
+      
+      &re.Init("(\w+)x(?<=\1x)");
+   catch Exception &ex
+      &compiled = False;
+   end-try;
+   %This.AssertBool("9.08 variable-width backref rejected", &compiled, False);
+   
+   /* 9.09 Negative lookbehind with fixed backref */
+   
+   &re.Init("(ab)..(..)(?<!\1)");
+   %This.AssertBool("9.09a neg lookbehind backref pass", &re.Test("abxycd"), True);
+   %This.AssertBool("9.09b neg lookbehind backref fail", &re.Test("abxyab"), False);
+   
+   /* 9.10 Backref lookbehind with case insensitive */
+   
+   &re.IgnoreCase = True;
+   &re.Init("(ab)cd(?<=\1cd)");
+   %This.AssertBool("9.10 case insensitive lookbehind backref", &re.Test("ABcd"), True);
+   
+   /* 9.11 Backref to alternation where both branches are same width */
+   
+   &re.Init("(cat|dog) and (?<=\1 and )\1");
+   %This.AssertBool("9.11a same-width alt cat", &re.Test("cat and cat"), True);
+   %This.AssertBool("9.11b same-width alt dog", &re.Test("dog and dog"), True);
+   %This.AssertBool("9.11c same-width alt mismatch", &re.Test("cat and dog"), False);
+   
+   /* 9.12 Backref to alternation with different widths should fail */
+   Local boolean &compiled12 = True;
+   try
+      
+      &re.Init("(a|bb)x(?<=\1x)");
+   catch Exception &ex12
+      &compiled12 = False;
+   end-try;
+   %This.AssertBool("9.12 diff-width alt backref rejected", &compiled12, False);
+   
+   /* 9.13 Two backrefs in lookbehind, both fixed-width */
+   
+   &re.Init("(ab)(cd)ef(?<=\1\2ef)");
+   %This.AssertBool("9.13 two backrefs in lookbehind", &re.Test("abcdef"), True);
+   
+   /* 9.14 Backref in lookbehind with ExecAll */
+   
+   &re.Init("(.)(?<=\1)\1");
+   Local array of array of string &lbMatches = &re.ExecAll("aabbbccd");
+   %This.AssertArrayCount("9.14 lookbehind backref execall count", &lbMatches, 3);
+   
+   /* 9.15 Practical: validate repeated token with lookbehind */
+   
+   &re.Init("(\w{4})-\1(?<=\1)");
+   %This.AssertBool("9.15a token repeat", &re.Test("abcd-abcd"), True);
+   %This.AssertBool("9.15b token mismatch", &re.Test("abcd-efgh"), False);
+   
+   /* 9.16 Named backref \k'name' syntax in lookbehind */
+   
+   &re.Init("(?<x>ab)cd(?<=\k'x'cd)");
+   %This.AssertBool("9.16 single-quote named in lookbehind", &re.Test("abcd"), True);
+   
+   
+   /* ===================================================================
+      XX. EnableSurrogatePairs — Non-BMP (surrogate pair) handling
+      
+      Append this section inside RunTests, alongside the existing
+      Test/Replace/etc. sections. Uses the same &re instance,
+      assertion helpers, and &iSection convention.
+      
+      NOTE: Each sub-section resets IgnoreCase/Multiline/DotAll to
+      defaults before setting EnableSurrogatePairs = True, to avoid
+      contamination from earlier test sections.
+      =================================================================== */
+   &iSection = "NonBMP";
+   Local array of string &result;
+   /* ── A: Basic Literal Matching ── */
+   
+   /* A1: Single emoji literal */
+   &re = create GT_OSS:Regex:Regex();
+   &re.EnableSurrogatePairs = True;
+   &re.Init("😀");
+   &result = &re.Exec("abc😀def");
+   If &result <> Null Then
+      %This.AssertEqual("A1 single emoji", &result [1], "😀");
+   Else
+      &iTotal = &iTotal + 1;
+      &iFailed = &iFailed + 1;
+      %This.RecordFailure("FAIL [" | &iSection | "] A1 single emoji — got Null");
+   End-If;
+   
+   /* A2: Two different emoji in sequence */
+   &re = create GT_OSS:Regex:Regex();
+   &re.EnableSurrogatePairs = True;
+   &re.Init("😀😃");
+   &result = &re.Exec("xx😀😃yy");
+   If &result <> Null Then
+      %This.AssertEqual("A2 two emoji seq", &result [1], "😀😃");
+   Else
+      &iTotal = &iTotal + 1;
+      &iFailed = &iFailed + 1;
+      %This.RecordFailure("FAIL [" | &iSection | "] A2 two emoji seq — got Null");
+   End-If;
+   
+   /* A3: Emoji not present → no match */
+   &re = create GT_OSS:Regex:Regex();
+   &re.EnableSurrogatePairs = True;
+   &re.Init("😀");
+   &result = &re.Exec("abcdef");
+   %This.AssertBool("A3 emoji absent", (&result = Null), True);
+   
+   /* A4: Mixed ASCII and emoji pattern */
+   &re = create GT_OSS:Regex:Regex();
+   &re.EnableSurrogatePairs = True;
+   &re.Init("hello😀world");
+   &result = &re.Exec("xxhello😀worldyy");
+   If &result <> Null Then
+      %This.AssertEqual("A4 mixed ascii/emoji", &result [1], "hello😀world");
+   Else
+      &iTotal = &iTotal + 1;
+      &iFailed = &iFailed + 1;
+      %This.RecordFailure("FAIL [" | &iSection | "] A4 mixed ascii/emoji — got Null");
+   End-If;
+   
+   /* A5: Emoji-only subject */
+   &re = create GT_OSS:Regex:Regex();
+   &re.EnableSurrogatePairs = True;
+   &re.Init("😃");
+   &result = &re.Exec("😀😃😀");
+   If &result <> Null Then
+      %This.AssertEqual("A5 emoji-only subject", &result [1], "😃");
+   Else
+      &iTotal = &iTotal + 1;
+      &iFailed = &iFailed + 1;
+      %This.RecordFailure("FAIL [" | &iSection | "] A5 emoji-only subject — got Null");
+   End-If;
+   
+   /* A6: Wrong emoji should not match */
+   &re = create GT_OSS:Regex:Regex();
+   &re.EnableSurrogatePairs = True;
+   &re.Init("😃");
+   &result = &re.Exec("😀😀😀");
+   %This.AssertBool("A6 wrong emoji rejected", (&result = Null), True);
+   
+   /* A7: Empty subject with emoji pattern */
+   &re = create GT_OSS:Regex:Regex();
+   &re.EnableSurrogatePairs = True;
+   &re.Init("😀");
+   &result = &re.Exec("");
+   %This.AssertBool("A7 empty subject", (&result = Null), True);
+   
+   
+   /* ── B: Quantifiers ── */
+   
+   /* B1: + quantifier */
+   &re = create GT_OSS:Regex:Regex();
+   &re.EnableSurrogatePairs = True;
+   &re.Init("😀+");
+   &result = &re.Exec("abc😀😀😀def");
+   If &result <> Null Then
+      %This.AssertEqual("B1 emoji+", &result [1], "😀😀😀");
+   Else
+      &iTotal = &iTotal + 1;
+      &iFailed = &iFailed + 1;
+      %This.RecordFailure("FAIL [" | &iSection | "] B1 emoji+ — got Null");
+   End-If;
+   
+   /* B2: * quantifier (zero occurrences) */
+   &re = create GT_OSS:Regex:Regex();
+   &re.EnableSurrogatePairs = True;
+   &re.Init("x😀*y");
+   &result = &re.Exec("xy");
+   If &result <> Null Then
+      %This.AssertEqual("B2 emoji* zero", &result [1], "xy");
+   Else
+      &iTotal = &iTotal + 1;
+      &iFailed = &iFailed + 1;
+      %This.RecordFailure("FAIL [" | &iSection | "] B2 emoji* zero — got Null");
+   End-If;
+   
+   /* B3: * quantifier (multiple occurrences) */
+   &re = create GT_OSS:Regex:Regex();
+   &re.EnableSurrogatePairs = True;
+   &re.Init("x😀*y");
+   &result = &re.Exec("x😀😀😀y");
+   If &result <> Null Then
+      %This.AssertEqual("B3 emoji* multi", &result [1], "x😀😀😀y");
+   Else
+      &iTotal = &iTotal + 1;
+      &iFailed = &iFailed + 1;
+      %This.RecordFailure("FAIL [" | &iSection | "] B3 emoji* multi — got Null");
+   End-If;
+   
+   /* B4: {n,m} quantifier */
+   &re = create GT_OSS:Regex:Regex();
+   &re.EnableSurrogatePairs = True;
+   &re.Init("😀{2,4}");
+   &result = &re.Exec("😀😀😀😀😀");
+   If &result <> Null Then
+      %This.AssertEqual("B4 emoji{2,4}", &result [1], "😀😀😀😀");
+   Else
+      &iTotal = &iTotal + 1;
+      &iFailed = &iFailed + 1;
+      %This.RecordFailure("FAIL [" | &iSection | "] B4 emoji{2,4} — got Null");
+   End-If;
+   
+   /* B5: {n} exact quantifier */
+   &re = create GT_OSS:Regex:Regex();
+   &re.EnableSurrogatePairs = True;
+   &re.Init("^😀{3}$");
+   &result = &re.Exec("😀😀😀");
+   If &result <> Null Then
+      %This.AssertEqual("B5 emoji{3} exact", &result [1], "😀😀😀");
+   Else
+      &iTotal = &iTotal + 1;
+      &iFailed = &iFailed + 1;
+      %This.RecordFailure("FAIL [" | &iSection | "] B5 emoji{3} exact — got Null");
+   End-If;
+   
+   /* B6: {n} exact rejects wrong count */
+   &re = create GT_OSS:Regex:Regex();
+   &re.EnableSurrogatePairs = True;
+   &re.Init("^😀{3}$");
+   &result = &re.Exec("😀😀");
+   %This.AssertBool("B6 emoji{3} rejects 2", (&result = Null), True);
+   
+   /* B7: Lazy quantifier */
+   &re = create GT_OSS:Regex:Regex();
+   &re.EnableSurrogatePairs = True;
+   &re.Init("😀+?");
+   &result = &re.Exec("😀😀😀");
+   If &result <> Null Then
+      %This.AssertEqual("B7 emoji+? lazy", &result [1], "😀");
+   Else
+      &iTotal = &iTotal + 1;
+      &iFailed = &iFailed + 1;
+      %This.RecordFailure("FAIL [" | &iSection | "] B7 emoji+? lazy — got Null");
+   End-If;
+   
+   /* B8: Lazy {n,m} quantifier */
+   &re = create GT_OSS:Regex:Regex();
+   &re.EnableSurrogatePairs = True;
+   &re.Init("😀{2,5}?");
+   &result = &re.Exec("😀😀😀😀😀");
+   If &result <> Null Then
+      %This.AssertEqual("B8 emoji{2,5}? lazy", &result [1], "😀😀");
+   Else
+      &iTotal = &iTotal + 1;
+      &iFailed = &iFailed + 1;
+      %This.RecordFailure("FAIL [" | &iSection | "] B8 emoji{2,5}? lazy — got Null");
+   End-If;
+   
+   /* B9: ? quantifier (zero) */
+   &re = create GT_OSS:Regex:Regex();
+   &re.EnableSurrogatePairs = True;
+   &re.Init("a😀?b");
+   &result = &re.Exec("ab");
+   If &result <> Null Then
+      %This.AssertEqual("B9 emoji? zero", &result [1], "ab");
+   Else
+      &iTotal = &iTotal + 1;
+      &iFailed = &iFailed + 1;
+      %This.RecordFailure("FAIL [" | &iSection | "] B9 emoji? zero — got Null");
+   End-If;
+   
+   /* B10: ? quantifier (one) */
+   &re = create GT_OSS:Regex:Regex();
+   &re.EnableSurrogatePairs = True;
+   &re.Init("a😀?b");
+   &result = &re.Exec("a😀b");
+   If &result <> Null Then
+      %This.AssertEqual("B10 emoji? one", &result [1], "a😀b");
+   Else
+      &iTotal = &iTotal + 1;
+      &iFailed = &iFailed + 1;
+      %This.RecordFailure("FAIL [" | &iSection | "] B10 emoji? one — got Null");
+   End-If;
+   
+   
+   /* ── C: Dot Matching ── */
+   
+   /* C1: Dot matches emoji */
+   &re = create GT_OSS:Regex:Regex();
+   &re.EnableSurrogatePairs = True;
+   &re.Init("a.b");
+   &result = &re.Exec("a😀b");
+   If &result <> Null Then
+      %This.AssertEqual("C1 dot matches emoji", &result [1], "a😀b");
+   Else
+      &iTotal = &iTotal + 1;
+      &iFailed = &iFailed + 1;
+      %This.RecordFailure("FAIL [" | &iSection | "] C1 dot matches emoji — got Null");
+   End-If;
+   
+   /* C2: .+ matches run of emoji */
+   &re = create GT_OSS:Regex:Regex();
+   &re.EnableSurrogatePairs = True;
+   &re.Init("^.+$");
+   &result = &re.Exec("😀😃😁");
+   If &result <> Null Then
+      %This.AssertEqual("C2 .+ all emoji", &result [1], "😀😃😁");
+   Else
+      &iTotal = &iTotal + 1;
+      &iFailed = &iFailed + 1;
+      %This.RecordFailure("FAIL [" | &iSection | "] C2 .+ all emoji — got Null");
+   End-If;
+   
+   /* C3: Three dots match three emoji exactly */
+   &re = create GT_OSS:Regex:Regex();
+   &re.EnableSurrogatePairs = True;
+   &re.Init("^...$");
+   &result = &re.Exec("😀😃😁");
+   If &result <> Null Then
+      %This.AssertEqual("C3 ... = 3 emoji", &result [1], "😀😃😁");
+   Else
+      &iTotal = &iTotal + 1;
+      &iFailed = &iFailed + 1;
+      %This.RecordFailure("FAIL [" | &iSection | "] C3 ... = 3 emoji — got Null");
+   End-If;
+   
+   /* C4: Four dots reject three emoji */
+   &re = create GT_OSS:Regex:Regex();
+   &re.EnableSurrogatePairs = True;
+   &re.Init("^....$");
+   &result = &re.Exec("😀😃😁");
+   %This.AssertBool("C4 .... rejects 3 emoji", (&result = Null), True);
+   
+   /* C5: Two dots reject three emoji */
+   &re = create GT_OSS:Regex:Regex();
+   &re.EnableSurrogatePairs = True;
+   &re.Init("^..$");
+   &result = &re.Exec("😀😃😁");
+   %This.AssertBool("C5 .. rejects 3 emoji", (&result = Null), True);
+   
+   /* C6: Five dots match mixed a😀b😃c */
+   &re = create GT_OSS:Regex:Regex();
+   &re.EnableSurrogatePairs = True;
+   &re.Init("^.....$");
+   &result = &re.Exec("a😀b😃c");
+   If &result <> Null Then
+      %This.AssertEqual("C6 5 dots mixed", &result [1], "a😀b😃c");
+   Else
+      &iTotal = &iTotal + 1;
+      &iFailed = &iFailed + 1;
+      %This.RecordFailure("FAIL [" | &iSection | "] C6 5 dots mixed — got Null");
+   End-If;
+   
+   
+   /* ── D: Character Classes ── */
+   
+   /* D1: Emoji in character class */
+   &re = create GT_OSS:Regex:Regex();
+   &re.EnableSurrogatePairs = True;
+   &re.Init("[😀😃]+");
+   &result = &re.Exec("xx😀😃😀yy");
+   If &result <> Null Then
+      %This.AssertEqual("D1 [emoji]+", &result [1], "😀😃😀");
+   Else
+      &iTotal = &iTotal + 1;
+      &iFailed = &iFailed + 1;
+      %This.RecordFailure("FAIL [" | &iSection | "] D1 [emoji]+ — got Null");
+   End-If;
+   
+   /* D2: Negated class excludes emoji */
+   &re = create GT_OSS:Regex:Regex();
+   &re.EnableSurrogatePairs = True;
+   &re.Init("[^😀]+");
+   &result = &re.Exec("😀abc😀");
+   If &result <> Null Then
+      %This.AssertEqual("D2 [^emoji]+", &result [1], "abc");
+   Else
+      &iTotal = &iTotal + 1;
+      &iFailed = &iFailed + 1;
+      %This.RecordFailure("FAIL [" | &iSection | "] D2 [^emoji]+ — got Null");
+   End-If;
+   
+   /* D3: Mixed ASCII and emoji in class */
+   &re = create GT_OSS:Regex:Regex();
+   &re.EnableSurrogatePairs = True;
+   &re.Init("[a😀b]+");
+   &result = &re.Exec("xxab😀bayy");
+   If &result <> Null Then
+      %This.AssertEqual("D3 [ascii+emoji]+", &result [1], "ab😀ba");
+   Else
+      &iTotal = &iTotal + 1;
+      &iFailed = &iFailed + 1;
+      %This.RecordFailure("FAIL [" | &iSection | "] D3 [ascii+emoji]+ — got Null");
+   End-If;
+   
+   /* D4: Range with both non-BMP endpoints should throw */
+   &iTotal = &iTotal + 1;
+   try
+      &re = create GT_OSS:Regex:Regex();
+      &re.EnableSurrogatePairs = True;
+      &re.Init("[😀-😃]");
+      &iFailed = &iFailed + 1;
+      %This.RecordFailure("FAIL [" | &iSection | "] D4 [emoji-emoji] range should throw");
+   catch Exception &exD4
+      &iPassed = &iPassed + 1;
+   end-try;
+   
+   /* D5: Range with non-BMP right endpoint should throw */
+   &iTotal = &iTotal + 1;
+   try
+      &re = create GT_OSS:Regex:Regex();
+      &re.EnableSurrogatePairs = True;
+      &re.Init("[a-😀]");
+      &iFailed = &iFailed + 1;
+      %This.RecordFailure("FAIL [" | &iSection | "] D5 [a-emoji] range should throw");
+   catch Exception &exD5
+      &iPassed = &iPassed + 1;
+   end-try;
+   
+   /* D6: Range with non-BMP left endpoint should throw */
+   &iTotal = &iTotal + 1;
+   try
+      &re = create GT_OSS:Regex:Regex();
+      &re.EnableSurrogatePairs = True;
+      &re.Init("[😀-z]");
+      &iFailed = &iFailed + 1;
+      %This.RecordFailure("FAIL [" | &iSection | "] D6 [emoji-z] range should throw");
+   catch Exception &exD6
+      &iPassed = &iPassed + 1;
+   end-try;
+   
+   /* D7: Individual emoji class members (no range) work */
+   &re = create GT_OSS:Regex:Regex();
+   &re.EnableSurrogatePairs = True;
+   &re.Init("[😀😃😁]");
+   &result = &re.Exec("xx😁yy");
+   If &result <> Null Then
+      %This.AssertEqual("D7 individual emoji class", &result [1], "😁");
+   Else
+      &iTotal = &iTotal + 1;
+      &iFailed = &iFailed + 1;
+      %This.RecordFailure("FAIL [" | &iSection | "] D7 individual emoji class — got Null");
+   End-If;
+   
+   
+   /* ── E: Anchors ── */
+   
+   /* E1: ^ and $ */
+   &re = create GT_OSS:Regex:Regex();
+   &re.EnableSurrogatePairs = True;
+   &re.Init("^😀$");
+   &result = &re.Exec("😀");
+   If &result <> Null Then
+      %This.AssertEqual("E1 ^emoji$", &result [1], "😀");
+   Else
+      &iTotal = &iTotal + 1;
+      &iFailed = &iFailed + 1;
+      %This.RecordFailure("FAIL [" | &iSection | "] E1 ^emoji$ — got Null");
+   End-If;
+   
+   /* E2: Anchored rejects longer string */
+   &re = create GT_OSS:Regex:Regex();
+   &re.EnableSurrogatePairs = True;
+   &re.Init("^😀$");
+   &result = &re.Exec("😀😀");
+   %This.AssertBool("E2 ^emoji$ rejects 2", (&result = Null), True);
+   
+   /* E3: Word boundary around emoji */
+   &re = create GT_OSS:Regex:Regex();
+   &re.EnableSurrogatePairs = True;
+   &re.Init("\bhello\b");
+   &result = &re.Exec("😀hello😀");
+   If &result <> Null Then
+      %This.AssertEqual("E3 \\b with emoji neighbors", &result [1], "hello");
+   Else
+      &iTotal = &iTotal + 1;
+      &iFailed = &iFailed + 1;
+      %This.RecordFailure("FAIL [" | &iSection | "] E3 \\b with emoji neighbors — got Null");
+   End-If;
+   
+   /* E4: \A and \z */
+   &re = create GT_OSS:Regex:Regex();
+   &re.EnableSurrogatePairs = True;
+   &re.Init("\A😀😃\z");
+   &result = &re.Exec("😀😃");
+   If &result <> Null Then
+      %This.AssertEqual("E4 \\A/\\z emoji", &result [1], "😀😃");
+   Else
+      &iTotal = &iTotal + 1;
+      &iFailed = &iFailed + 1;
+      %This.RecordFailure("FAIL [" | &iSection | "] E4 \\A/\\z emoji — got Null");
+   End-If;
+   
+   /* E5: ^ multiline with emoji */
+   &re = create GT_OSS:Regex:Regex();
+   &re.EnableSurrogatePairs = True;
+   &re.Multiline = True;
+   &re.Init("^😀");
+   &result = &re.Exec("abc" | Char(10) | "😀def");
+   If &result <> Null Then
+      %This.AssertEqual("E5 ^ multiline emoji", &result [1], "😀");
+   Else
+      &iTotal = &iTotal + 1;
+      &iFailed = &iFailed + 1;
+      %This.RecordFailure("FAIL [" | &iSection | "] E5 ^ multiline emoji — got Null");
+   End-If;
+   
+   
+   /* ── F: Capture Groups ── */
+   
+   /* F1: Two numbered capture groups */
+   &re = create GT_OSS:Regex:Regex();
+   &re.EnableSurrogatePairs = True;
+   &re.Init("(😀+)(😃+)");
+   &result = &re.Exec("😀😀😃😃😃");
+   If &result <> Null And
+         &result.Len >= 3 Then
+      %This.AssertEqual("F1 group0", &result [1], "😀😀😃😃😃");
+      %This.AssertEqual("F1 group1", &result [2], "😀😀");
+      %This.AssertEqual("F1 group2", &result [3], "😃😃😃");
+   Else
+      &iTotal = &iTotal + 3;
+      &iFailed = &iFailed + 3;
+      %This.RecordFailure("FAIL [" | &iSection | "] F1 capture groups — got Null or wrong len");
+   End-If;
+   
+   /* F2: Named capture group */
+   &re = create GT_OSS:Regex:Regex();
+   &re.EnableSurrogatePairs = True;
+   &re.Init("(?<face>😀+)");
+   &result = &re.Exec("xx😀😀xx");
+   Local Hash &namedF2 = &re.LastNamedCaptures;
+   Local string &namedValF2 = "";
+   If &namedF2 <> Null And
+         &namedF2.Exists("face") Then
+      Local array of any &pairF2 = &namedF2.GetValue("face", True);
+      &namedValF2 = String(&pairF2 [2]);
+   End-If;
+   %This.AssertEqual("F2 named capture", &namedValF2, "😀😀");
+   
+   /* F3: Non-participating group returns empty */
+   &re = create GT_OSS:Regex:Regex();
+   &re.EnableSurrogatePairs = True;
+   &re.Init("(😀)|(😃)");
+   &result = &re.Exec("😃");
+   If &result <> Null And
+         &result.Len >= 3 Then
+      %This.AssertEqual("F3 match", &result [1], "😃");
+      %This.AssertEqual("F3 non-participating", &result [2], "");
+      %This.AssertEqual("F3 participating", &result [3], "😃");
+   Else
+      &iTotal = &iTotal + 3;
+      &iFailed = &iFailed + 3;
+      %This.RecordFailure("FAIL [" | &iSection | "] F3 non-participating — got Null or wrong len");
+   End-If;
+   
+   /* F4: Nested captures */
+   &re = create GT_OSS:Regex:Regex();
+   &re.EnableSurrogatePairs = True;
+   &re.Init("((😀)(😃))");
+   &result = &re.Exec("😀😃");
+   If &result <> Null And
+         &result.Len >= 4 Then
+      %This.AssertEqual("F4 outer", &result [2], "😀😃");
+      %This.AssertEqual("F4 inner1", &result [3], "😀");
+      %This.AssertEqual("F4 inner2", &result [4], "😃");
+   Else
+      &iTotal = &iTotal + 3;
+      &iFailed = &iFailed + 3;
+      %This.RecordFailure("FAIL [" | &iSection | "] F4 nested captures — got Null or wrong len");
+   End-If;
+   
+   /* F5: Mixed ASCII/emoji captures */
+   &re = create GT_OSS:Regex:Regex();
+   &re.EnableSurrogatePairs = True;
+   &re.Init("(\w+)(😀+)(\w+)");
+   &result = &re.Exec("hello😀😀world");
+   If &result <> Null And
+         &result.Len >= 4 Then
+      %This.AssertEqual("F5 full", &result [1], "hello😀😀world");
+      %This.AssertEqual("F5 grp1", &result [2], "hello");
+      %This.AssertEqual("F5 grp2", &result [3], "😀😀");
+      %This.AssertEqual("F5 grp3", &result [4], "world");
+   Else
+      &iTotal = &iTotal + 4;
+      &iFailed = &iFailed + 4;
+      %This.RecordFailure("FAIL [" | &iSection | "] F5 mixed captures — got Null or wrong len");
+   End-If;
+   
+   
+   /* ── G: Alternation ── */
+   
+   /* G1: Alternation between emoji */
+   &re = create GT_OSS:Regex:Regex();
+   &re.EnableSurrogatePairs = True;
+   &re.Init("😀|😃");
+   &result = &re.Exec("xx😃yy");
+   If &result <> Null Then
+      %This.AssertEqual("G1 alt picks second", &result [1], "😃");
+   Else
+      &iTotal = &iTotal + 1;
+      &iFailed = &iFailed + 1;
+      %This.RecordFailure("FAIL [" | &iSection | "] G1 alternation — got Null");
+   End-If;
+   
+   /* G2: Alternation emoji|ascii */
+   &re = create GT_OSS:Regex:Regex();
+   &re.EnableSurrogatePairs = True;
+   &re.Init("cat|😀");
+   &result = &re.Exec("I have a 😀");
+   If &result <> Null Then
+      %This.AssertEqual("G2 alt emoji|ascii", &result [1], "😀");
+   Else
+      &iTotal = &iTotal + 1;
+      &iFailed = &iFailed + 1;
+      %This.RecordFailure("FAIL [" | &iSection | "] G2 alternation emoji|ascii — got Null");
+   End-If;
+   
+   /* G3: Alternation picks first match */
+   &re = create GT_OSS:Regex:Regex();
+   &re.EnableSurrogatePairs = True;
+   &re.Init("😀|😀😃");
+   &result = &re.Exec("😀😃");
+   If &result <> Null Then
+      %This.AssertEqual("G3 alt first match", &result [1], "😀");
+   Else
+      &iTotal = &iTotal + 1;
+      &iFailed = &iFailed + 1;
+      %This.RecordFailure("FAIL [" | &iSection | "] G3 alt first match — got Null");
+   End-If;
+   
+   
+   /* ── H: Backreferences ── */
+   
+   /* H1: Backreference matches same emoji */
+   &re = create GT_OSS:Regex:Regex();
+   &re.EnableSurrogatePairs = True;
+   &re.Init("(😀+)x\1");
+   &result = &re.Exec("😀😀x😀😀");
+   If &result <> Null Then
+      %This.AssertEqual("H1 backref full", &result [1], "😀😀x😀😀");
+      %This.AssertEqual("H1 backref grp1", &result [2], "😀😀");
+   Else
+      &iTotal = &iTotal + 2;
+      &iFailed = &iFailed + 2;
+      %This.RecordFailure("FAIL [" | &iSection | "] H1 backreference — got Null");
+   End-If;
+   
+   /* H2: Backreference fails on different emoji */
+   &re = create GT_OSS:Regex:Regex();
+   &re.EnableSurrogatePairs = True;
+   &re.Init("(😀)x\1");
+   &result = &re.Exec("😀x😃");
+   %This.AssertBool("H2 backref rejects diff emoji", (&result = Null), True);
+   
+   /* H3: Named backreference */
+   &re = create GT_OSS:Regex:Regex();
+   &re.EnableSurrogatePairs = True;
+   &re.Init("(?<e>😀+)-\k<e>");
+   &result = &re.Exec("😀😀-😀😀");
+   If &result <> Null Then
+      %This.AssertEqual("H3 named backref", &result [1], "😀😀-😀😀");
+   Else
+      &iTotal = &iTotal + 1;
+      &iFailed = &iFailed + 1;
+      %This.RecordFailure("FAIL [" | &iSection | "] H3 named backref — got Null");
+   End-If;
+   
+   
+   /* ── I: Lookahead / Lookbehind ── */
+   
+   /* I1: Positive lookahead */
+   &re = create GT_OSS:Regex:Regex();
+   &re.EnableSurrogatePairs = True;
+   &re.Init("\w+(?=😀)");
+   &result = &re.Exec("hello😀world");
+   If &result <> Null Then
+      %This.AssertEqual("I1 lookahead before emoji", &result [1], "hello");
+   Else
+      &iTotal = &iTotal + 1;
+      &iFailed = &iFailed + 1;
+      %This.RecordFailure("FAIL [" | &iSection | "] I1 lookahead — got Null");
+   End-If;
+   
+   /* I2: Positive lookbehind single emoji */
+   &re = create GT_OSS:Regex:Regex();
+   &re.EnableSurrogatePairs = True;
+   &re.Init("(?<=😀)\w+");
+   &result = &re.Exec("😀hello");
+   If &result <> Null Then
+      %This.AssertEqual("I2 lookbehind single emoji", &result [1], "hello");
+   Else
+      &iTotal = &iTotal + 1;
+      &iFailed = &iFailed + 1;
+      %This.RecordFailure("FAIL [" | &iSection | "] I2 lookbehind — got Null");
+   End-If;
+   
+   /* I3: Positive lookbehind two emoji (width=2) */
+   &re = create GT_OSS:Regex:Regex();
+   &re.EnableSurrogatePairs = True;
+   &re.Init("(?<=😀😃)\w+");
+   &result = &re.Exec("😀😃hello");
+   If &result <> Null Then
+      %This.AssertEqual("I3 lookbehind two emoji", &result [1], "hello");
+   Else
+      &iTotal = &iTotal + 1;
+      &iFailed = &iFailed + 1;
+      %This.RecordFailure("FAIL [" | &iSection | "] I3 lookbehind 2 emoji — got Null");
+   End-If;
+   
+   /* I4: Negative lookahead */
+   &re = create GT_OSS:Regex:Regex();
+   &re.EnableSurrogatePairs = True;
+   &re.Init("\w+(?!😀)");
+   &result = &re.Exec("hello😃");
+   If &result <> Null Then
+      %This.AssertEqual("I4 neg lookahead", &result [1], "hello");
+   Else
+      &iTotal = &iTotal + 1;
+      &iFailed = &iFailed + 1;
+      %This.RecordFailure("FAIL [" | &iSection | "] I4 neg lookahead — got Null");
+   End-If;
+   
+   /* I5: Negative lookbehind passes */
+   &re = create GT_OSS:Regex:Regex();
+   &re.EnableSurrogatePairs = True;
+   &re.Init("(?<!😀)hello");
+   &result = &re.Exec("😃hello");
+   If &result <> Null Then
+      %This.AssertEqual("I5 neg lookbehind pass", &result [1], "hello");
+   Else
+      &iTotal = &iTotal + 1;
+      &iFailed = &iFailed + 1;
+      %This.RecordFailure("FAIL [" | &iSection | "] I5 neg lookbehind pass — got Null");
+   End-If;
+   
+   /* I6: Negative lookbehind rejects */
+   &re = create GT_OSS:Regex:Regex();
+   &re.EnableSurrogatePairs = True;
+   &re.Init("(?<!😀)hello");
+   &result = &re.Exec("😀hello");
+   %This.AssertBool("I6 neg lookbehind rejects", (&result = Null), True);
+   
+   
+   /* ── J: Replace ── */
+   
+   /* J1: Replace emoji with ASCII */
+   &re = create GT_OSS:Regex:Regex();
+   &re.EnableSurrogatePairs = True;
+   &re.Init("😀");
+   %This.AssertEqual("J1 replace emoji->ascii", &re.Replace("a😀b😀c", "X"), "aXbXc");
+   
+   /* J2: Replace ASCII with emoji */
+   &re = create GT_OSS:Regex:Regex();
+   &re.EnableSurrogatePairs = True;
+   &re.Init("X");
+   %This.AssertEqual("J2 replace ascii->emoji", &re.Replace("aXbXc", "😀"), "a😀b😀c");
+   
+   /* J3: Replace with $1 capture */
+   &re = create GT_OSS:Regex:Regex();
+   &re.EnableSurrogatePairs = True;
+   &re.Init("(😀+)");
+   %This.AssertEqual("J3 replace $1", &re.Replace("a😀😀b", "[$1]"), "a[😀😀]b");
+   
+   /* J4: ReplaceFirst */
+   &re = create GT_OSS:Regex:Regex();
+   &re.EnableSurrogatePairs = True;
+   &re.Init("😀");
+   %This.AssertEqual("J4 replaceFirst", &re.ReplaceFirst("😀😀😀", "X"), "X😀😀");
+   
+   /* J5: Replace emoji with emoji */
+   &re = create GT_OSS:Regex:Regex();
+   &re.EnableSurrogatePairs = True;
+   &re.Init("😀");
+   %This.AssertEqual("J5 replace emoji->emoji", &re.Replace("a😀b😀c", "😃"), "a😃b😃c");
+   
+   /* J6: Replace with ${name} */
+   &re = create GT_OSS:Regex:Regex();
+   &re.EnableSurrogatePairs = True;
+   &re.Init("(?<e>😀+)");
+   %This.AssertEqual("J6 replace ${name}", &re.Replace("x😀😀y", "[${e}]"), "x[😀😀]y");
+   
+   /* J7: Replace with $& full match */
+   &re = create GT_OSS:Regex:Regex();
+   &re.EnableSurrogatePairs = True;
+   &re.Init("😀+");
+   %This.AssertEqual("J7 replace $&", &re.Replace("a😀😀b", "[$&]"), "a[😀😀]b");
+   
+   /* J8: Replace empty subject */
+   &re = create GT_OSS:Regex:Regex();
+   &re.EnableSurrogatePairs = True;
+   &re.Init("😀");
+   %This.AssertEqual("J8 replace empty subject", &re.Replace("", "X"), "");
+   
+   
+   /* ── K: Split ── */
+   
+   /* K1: Split on emoji delimiter */
+   &re = create GT_OSS:Regex:Regex();
+   &re.EnableSurrogatePairs = True;
+   &re.Init("😀");
+   &splitResult = &re.Split("hello😀world😀bye");
+   %This.AssertArrayEqual("K1 split on emoji", &splitResult, CreateArray("hello", "world", "bye"));
+   
+   /* K2: SplitWithCaptures */
+   &re = create GT_OSS:Regex:Regex();
+   &re.EnableSurrogatePairs = True;
+   &re.Init("(😀)");
+   &splitResult = &re.SplitWithCaptures("a😀b😀c");
+   %This.AssertArrayEqual("K2 splitWithCaptures", &splitResult, CreateArray("a", "😀", "b", "😀", "c"));
+   
+   /* K3: Split ASCII delimiter between emoji segments */
+   &re = create GT_OSS:Regex:Regex();
+   &re.EnableSurrogatePairs = True;
+   &re.Init("-");
+   &splitResult = &re.Split("😀-😃-😁");
+   %This.AssertArrayEqual("K3 split ascii between emoji", &splitResult, CreateArray("😀", "😃", "😁"));
+   
+   /* K4: Split on multi-emoji delimiter */
+   &re = create GT_OSS:Regex:Regex();
+   &re.EnableSurrogatePairs = True;
+   &re.Init("😀😃");
+   &splitResult = &re.Split("hello😀😃world😀😃bye");
+   %This.AssertArrayEqual("K4 split multi-emoji delim", &splitResult, CreateArray("hello", "world", "bye"));
+   
+   
+   /* ── L: ExecAll ── */
+   
+   /* L1: ExecAll finds all emoji runs */
+   &re = create GT_OSS:Regex:Regex();
+   &re.EnableSurrogatePairs = True;
+   &re.Init("😀+");
+   &allMatches = &re.ExecAll("a😀b😀😀c😀😀😀d");
+   %This.AssertArrayCount("L1 execAll count", &allMatches, 3);
+   If &allMatches.Len >= 3 Then
+      %This.AssertEqual("L1 match1", &allMatches [1][1], "😀");
+      %This.AssertEqual("L1 match2", &allMatches [2][1], "😀😀");
+      %This.AssertEqual("L1 match3", &allMatches [3][1], "😀😀😀");
+   End-If;
+   
+   /* L2: ExecAll with captures */
+   &re = create GT_OSS:Regex:Regex();
+   &re.EnableSurrogatePairs = True;
+   &re.Init("(😀)(😃)");
+   &allMatches = &re.ExecAll("😀😃x😀😃");
+   %This.AssertArrayCount("L2 execAll captures count", &allMatches, 2);
+   If &allMatches.Len >= 2 Then
+      %This.AssertExecAllMatch("L2 match1", &allMatches, 1, CreateArray("😀😃", "😀", "😃"));
+      %This.AssertExecAllMatch("L2 match2", &allMatches, 2, CreateArray("😀😃", "😀", "😃"));
+   End-If;
+   
+   
+   /* ── M: Test() boolean ── */
+   
+   /* M1: Test returns True */
+   &re = create GT_OSS:Regex:Regex();
+   &re.EnableSurrogatePairs = True;
+   &re.Init("😀");
+   %This.AssertBool("M1 Test true", &re.Test("abc😀def"), True);
+   
+   /* M2: Test returns False */
+   %This.AssertBool("M2 Test false", &re.Test("abcdef"), False);
+   
+   
+   /* ── N: Shorthand Classes with Emoji ── */
+   
+   /* N1: \w+ skips emoji */
+   &re = create GT_OSS:Regex:Regex();
+   &re.EnableSurrogatePairs = True;
+   &re.Init("\w+");
+   &result = &re.Exec("😀hello😀");
+   If &result <> Null Then
+      %This.AssertEqual("N1 \\w+ skips emoji", &result [1], "hello");
+   Else
+      &iTotal = &iTotal + 1;
+      &iFailed = &iFailed + 1;
+      %This.RecordFailure("FAIL [" | &iSection | "] N1 \\w+ skips emoji — got Null");
+   End-If;
+   
+   /* N2: \W+ matches emoji */
+   &re = create GT_OSS:Regex:Regex();
+   &re.EnableSurrogatePairs = True;
+   &re.Init("\W+");
+   &result = &re.Exec("hello😀😃world");
+   If &result <> Null Then
+      %This.AssertEqual("N2 \\W+ matches emoji", &result [1], "😀😃");
+   Else
+      &iTotal = &iTotal + 1;
+      &iFailed = &iFailed + 1;
+      %This.RecordFailure("FAIL [" | &iSection | "] N2 \\W+ — got Null");
+   End-If;
+   
+   /* N3: \S+ matches emoji */
+   &re = create GT_OSS:Regex:Regex();
+   &re.EnableSurrogatePairs = True;
+   &re.Init("\S+");
+   &result = &re.Exec(" 😀😃 ");
+   If &result <> Null Then
+      %This.AssertEqual("N3 \\S+ matches emoji", &result [1], "😀😃");
+   Else
+      &iTotal = &iTotal + 1;
+      &iFailed = &iFailed + 1;
+      %This.RecordFailure("FAIL [" | &iSection | "] N3 \\S+ — got Null");
+   End-If;
+   
+   /* N4: \d+ does not match emoji */
+   &re = create GT_OSS:Regex:Regex();
+   &re.EnableSurrogatePairs = True;
+   &re.Init("\d+");
+   &result = &re.Exec("😀😀😀");
+   %This.AssertBool("N4 \\d+ rejects emoji", (&result = Null), True);
+   
+   /* N5: \D+ matches emoji */
+   &re = create GT_OSS:Regex:Regex();
+   &re.EnableSurrogatePairs = True;
+   &re.Init("\D+");
+   &result = &re.Exec("123😀😃456");
+   If &result <> Null Then
+      %This.AssertEqual("N5 \\D+ matches emoji", &result [1], "😀😃");
+   Else
+      &iTotal = &iTotal + 1;
+      &iFailed = &iFailed + 1;
+      %This.RecordFailure("FAIL [" | &iSection | "] N5 \\D+ — got Null");
+   End-If;
+   
+   /* N6: [\s\S]+ matches everything including emoji */
+   &re = create GT_OSS:Regex:Regex();
+   &re.EnableSurrogatePairs = True;
+   &re.Init("[\s\S]+");
+   &result = &re.Exec("a 😀 b");
+   If &result <> Null Then
+      %This.AssertEqual("N6 [\\s\\S]+ all", &result [1], "a 😀 b");
+   Else
+      &iTotal = &iTotal + 1;
+      &iFailed = &iFailed + 1;
+      %This.RecordFailure("FAIL [" | &iSection | "] N6 [\\s\\S]+ — got Null");
+   End-If;
+   
+   /* N7: [\d\D]+ matches everything including emoji */
+   &re = create GT_OSS:Regex:Regex();
+   &re.EnableSurrogatePairs = True;
+   &re.Init("[\d\D]+");
+   &result = &re.Exec("1😀2");
+   If &result <> Null Then
+      %This.AssertEqual("N7 [\\d\\D]+ all", &result [1], "1😀2");
+   Else
+      &iTotal = &iTotal + 1;
+      &iFailed = &iFailed + 1;
+      %This.RecordFailure("FAIL [" | &iSection | "] N7 [\\d\\D]+ — got Null");
+   End-If;
+   
+   
+   /* ── O: No Regression — ASCII with Flag On ── */
+   
+   /* O1: ASCII pattern unaffected */
+   &re = create GT_OSS:Regex:Regex();
+   &re.EnableSurrogatePairs = True;
+   &re.Init("(\d{3})-(\d{4})");
+   &result = &re.Exec("Call 555-1234 today");
+   If &result <> Null And
+         &result.Len >= 3 Then
+      %This.AssertEqual("O1 ascii full", &result [1], "555-1234");
+      %This.AssertEqual("O1 ascii grp1", &result [2], "555");
+      %This.AssertEqual("O1 ascii grp2", &result [3], "1234");
+   Else
+      &iTotal = &iTotal + 3;
+      &iFailed = &iFailed + 3;
+      %This.RecordFailure("FAIL [" | &iSection | "] O1 ASCII regression — got Null or wrong len");
+   End-If;
+   
+   /* O2: Complex ASCII pattern */
+   &re = create GT_OSS:Regex:Regex();
+   &re.EnableSurrogatePairs = True;
+   &re.IgnoreCase = True;
+   &re.Init("(?:https?://)([\w.-]+)");
+   &result = &re.Exec("Visit https://www.Example.COM/page");
+   If &result <> Null And
+         &result.Len >= 2 Then
+      %This.AssertEqual("O2 complex ascii", &result [2], "www.Example.COM");
+   Else
+      &iTotal = &iTotal + 1;
+      &iFailed = &iFailed + 1;
+      %This.RecordFailure("FAIL [" | &iSection | "] O2 complex ASCII — got Null or wrong len");
+   End-If;
+   
+   /* O3: Email pattern */
+   &re = create GT_OSS:Regex:Regex();
+   &re.EnableSurrogatePairs = True;
+   &re.Init("([\w.]+)@([\w.]+)");
+   &result = &re.Exec("email: user@example.com ok");
+   If &result <> Null And
+         &result.Len >= 3 Then
+      %This.AssertEqual("O3 email full", &result [1], "user@example.com");
+      %This.AssertEqual("O3 email user", &result [2], "user");
+      %This.AssertEqual("O3 email domain", &result [3], "example.com");
+   Else
+      &iTotal = &iTotal + 3;
+      &iFailed = &iFailed + 3;
+      %This.RecordFailure("FAIL [" | &iSection | "] O3 email regression — got Null or wrong len");
+   End-If;
+   
+   
+   /* ── P: Escape method ── */
+   
+   /* P1: Escape round-trip */
+   &re = create GT_OSS:Regex:Regex();
+   &re.EnableSurrogatePairs = True;
+   &escaped = &re.Escape("hello😀world.com");
+   &re.Init(&escaped);
+   &result = &re.Exec("hello😀world.com");
+   If &result <> Null Then
+      %This.AssertEqual("P1 escape round-trip", &result [1], "hello😀world.com");
+   Else
+      &iTotal = &iTotal + 1;
+      &iFailed = &iFailed + 1;
+      %This.RecordFailure("FAIL [" | &iSection | "] P1 escape round-trip — got Null");
+   End-If;
+   
+   /* P2: Escaped dot is literal */
+   &re = create GT_OSS:Regex:Regex();
+   &re.EnableSurrogatePairs = True;
+   &escaped = &re.Escape("😀.😃");
+   &re.Init(&escaped);
+   %This.AssertBool("P2 escaped dot literal", &re.Test("😀X😃"), False);
+   
+   
+   /* ── Q: Multiple Different Non-BMP Characters ── */
+   
+   /* Q1: Dot between different emoji */
+   &re = create GT_OSS:Regex:Regex();
+   &re.EnableSurrogatePairs = True;
+   &re.Init("😀(.)😃");
+   &result = &re.Exec("😀X😃");
+   If &result <> Null And
+         &result.Len >= 2 Then
+      %This.AssertEqual("Q1 full", &result [1], "😀X😃");
+      %This.AssertEqual("Q1 dot capture", &result [2], "X");
+   Else
+      &iTotal = &iTotal + 2;
+      &iFailed = &iFailed + 2;
+      %This.RecordFailure("FAIL [" | &iSection | "] Q1 dot between emoji — got Null or wrong len");
+   End-If;
+   
+   /* Q2: Pattern/subject PUA consistency */
+   &re = create GT_OSS:Regex:Regex();
+   &re.EnableSurrogatePairs = True;
+   &re.Init("😀😃😀");
+   &result = &re.Exec("xx😀😃😀yy");
+   If &result <> Null Then
+      %This.AssertEqual("Q2 PUA consistency", &result [1], "😀😃😀");
+   Else
+      &iTotal = &iTotal + 1;
+      &iFailed = &iFailed + 1;
+      %This.RecordFailure("FAIL [" | &iSection | "] Q2 PUA consistency — got Null");
+   End-If;
+   
+   /* Q3: Subject-only emoji matched by dot */
+   &re = create GT_OSS:Regex:Regex();
+   &re.EnableSurrogatePairs = True;
+   &re.Init("😀.😀");
+   &result = &re.Exec("😀😃😀");
+   If &result <> Null Then
+      %This.AssertEqual("Q3 subject-only emoji", &result [1], "😀😃😀");
+   Else
+      &iTotal = &iTotal + 1;
+      &iFailed = &iFailed + 1;
+      %This.RecordFailure("FAIL [" | &iSection | "] Q3 subject-only emoji — got Null");
+   End-If;
+   
+   /* Q4: 5 distinct emoji matched by .{5} */
+   &re = create GT_OSS:Regex:Regex();
+   &re.EnableSurrogatePairs = True;
+   &re.Init("^.{5}$");
+   &result = &re.Exec("😀😃😁😆😅");
+   If &result <> Null Then
+      %This.AssertEqual("Q4 5 distinct emoji", &result [1], "😀😃😁😆😅");
+   Else
+      &iTotal = &iTotal + 1;
+      &iFailed = &iFailed + 1;
+      %This.RecordFailure("FAIL [" | &iSection | "] Q4 5 distinct emoji — got Null");
+   End-If;
+   
+   
+   /* ── R: IgnoreCase with Emoji ── */
+   
+   /* R1: Case insensitive ASCII with emoji in pattern */
+   &re = create GT_OSS:Regex:Regex();
+   &re.EnableSurrogatePairs = True;
+   &re.IgnoreCase = True;
+   &re.Init("hello😀world");
+   &result = &re.Exec("HELLO😀WORLD");
+   If &result <> Null Then
+      %This.AssertEqual("R1 icase with emoji", &result [1], "HELLO😀WORLD");
+   Else
+      &iTotal = &iTotal + 1;
+      &iFailed = &iFailed + 1;
+      %This.RecordFailure("FAIL [" | &iSection | "] R1 icase with emoji — got Null");
+   End-If;
+   
+   /* R2: Inline flags with emoji separator */
+   &re = create GT_OSS:Regex:Regex();
+   &re.EnableSurrogatePairs = True;
+   &re.Init("(?i:hello)😀(?i:world)");
+   &result = &re.Exec("HELLO😀WORLD");
+   If &result <> Null Then
+      %This.AssertEqual("R2 inline flags emoji", &result [1], "HELLO😀WORLD");
+   Else
+      &iTotal = &iTotal + 1;
+      &iFailed = &iFailed + 1;
+      %This.RecordFailure("FAIL [" | &iSection | "] R2 inline flags emoji — got Null");
+   End-If;
+   
+   
+   /* ── S: DotAll with Emoji ── */
+   
+   /* S1: DotAll matches newline between emoji */
+   &re = create GT_OSS:Regex:Regex();
+   &re.EnableSurrogatePairs = True;
+   &re.DotAll = True;
+   &re.Init("😀.😃");
+   &result = &re.Exec("😀" | Char(10) | "😃");
+   If &result <> Null Then
+      %This.AssertEqual("S1 dotAll newline between emoji", &result [1], "😀" | Char(10) | "😃");
+   Else
+      &iTotal = &iTotal + 1;
+      &iFailed = &iFailed + 1;
+      %This.RecordFailure("FAIL [" | &iSection | "] S1 dotAll — got Null");
+   End-If;
+   
+   /* S2: Non-DotAll rejects newline between emoji */
+   &re = create GT_OSS:Regex:Regex();
+   &re.EnableSurrogatePairs = True;
+   &re.Init("😀.😃");
+   &result = &re.Exec("😀" | Char(10) | "😃");
+   %This.AssertBool("S2 non-dotAll rejects", (&result = Null), True);
+   
+   
+   /* ── T: CaptureRanges ── */
+   
+   /* T1: Logical character positions */
+   &re = create GT_OSS:Regex:Regex();
+   &re.EnableSurrogatePairs = True;
+   &re.Init("(😀+)");
+   &result = &re.Exec("abc😀😀def");
+   Local array of array of number &rangesT1 = &re.CaptureRanges;
+   /* "abc😀😀def" normalized = 8 logical chars, emoji at 4-5 */
+   If &rangesT1.Len >= 2 Then
+      %This.AssertEqual("T1 range0 start", String(&rangesT1 [1][1]), "4");
+      %This.AssertEqual("T1 range0 end", String(&rangesT1 [1][2]), "5");
+      %This.AssertEqual("T1 range1 start", String(&rangesT1 [2][1]), "4");
+      %This.AssertEqual("T1 range1 end", String(&rangesT1 [2][2]), "5");
+   Else
+      &iTotal = &iTotal + 4;
+      &iFailed = &iFailed + 4;
+      %This.RecordFailure("FAIL [" | &iSection | "] T1 CaptureRanges — wrong len");
+   End-If;
+   
+   
+   /* ── U: Flag Off — No Regression ── */
+   
+   /* U1: Normal ASCII with flag off */
+   &re = create GT_OSS:Regex:Regex();
+   &re.Init("(\w+)@(\w+)");
+   &result = &re.Exec("test@host");
+   If &result <> Null And
+         &result.Len >= 3 Then
+      %This.AssertEqual("U1 flag off full", &result [1], "test@host");
+      %This.AssertEqual("U1 flag off grp1", &result [2], "test");
+      %This.AssertEqual("U1 flag off grp2", &result [3], "host");
+   Else
+      &iTotal = &iTotal + 3;
+      &iFailed = &iFailed + 3;
+      %This.RecordFailure("FAIL [" | &iSection | "] U1 flag off regression — got Null or wrong len");
+   End-If;
+   
+   /* U2: BMP unicode with flag off */
+   &re = create GT_OSS:Regex:Regex();
+   &re.Init("café");
+   &result = &re.Exec("I like café au lait");
+   If &result <> Null Then
+      %This.AssertEqual("U2 BMP unicode", &result [1], "café");
+   Else
+      &iTotal = &iTotal + 1;
+      &iFailed = &iFailed + 1;
+      %This.RecordFailure("FAIL [" | &iSection | "] U2 BMP unicode — got Null");
+   End-If;
+   
+   
+   
+   /* ═══════════════════════════════════════════════════════════════════
+      Done
+      ═══════════════════════════════════════════════════════════════════ */
+   &iDuration = %PerfTime - &start;
+   
+end-method;
+
