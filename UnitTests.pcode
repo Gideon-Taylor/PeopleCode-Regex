@@ -589,6 +589,16 @@ method RunTests
    %This.AssertExecAllMatch("4.15 line 2", &allMatches, 2, CreateArray("world"));
    %This.AssertExecAllMatch("4.15 line 3", &allMatches, 3, CreateArray("test"));
    
+   /* 4.15b Multiline ^ through Exec/Test (not just ExecAll): ^ must also match after a line break */
+   
+   &re.Init("^d");
+   %This.AssertBool("4.15b multiline ^ Test", &re.Test("abc" | Char(10) | "def"), True);
+   
+   /* 4.15c \A stays at absolute start even with Multiline on */
+   
+   &re.Init("\Ad");
+   %This.AssertBool("4.15c multiline \A Test", &re.Test("abc" | Char(10) | "def"), False);
+   
    /* 4.16 Nested groups */
    
    &re.Init("((\d+)([a-z]))");

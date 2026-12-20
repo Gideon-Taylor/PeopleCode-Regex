@@ -3916,9 +3916,13 @@ method OptimizeAST
       Local boolean &anchored = False;
       Local string &bt = &body.GetValue("type", True);
       
+      /* Only \A, or ^ without Multiline, pins the match to position 1.
+         With Multiline on, ^ also matches after every line break. */
+      
       /* Direct anchor at root */
-      If &bt = "anchor_start" Or
-            &bt = "anchor_start_abs" Then
+      If &bt = "anchor_start_abs" Or
+            (&bt = "anchor_start" And
+               Not &pMultiline) Then
          &anchored = True;
       End-If;
       
@@ -3928,8 +3932,9 @@ method OptimizeAST
          Local array of any &topKids = &body.GetValue("child", True);
          If &topKids.Len >= 1 Then
             Local string &fType = &topKids [1].GetValue("type", True);
-            If &fType = "anchor_start" Or
-                  &fType = "anchor_start_abs" Then
+            If &fType = "anchor_start_abs" Or
+                  (&fType = "anchor_start" And
+                     Not &pMultiline) Then
                &anchored = True;
             End-If;
          End-If;
@@ -3945,8 +3950,9 @@ method OptimizeAST
             Local Hash &ancBranch = &altKids [&ai];
             Local string &brType = &ancBranch.GetValue("type", True);
             Local boolean &brIsAnchored = False;
-            If &brType = "anchor_start" Or
-                  &brType = "anchor_start_abs" Then
+            If &brType = "anchor_start_abs" Or
+                  (&brType = "anchor_start" And
+                     Not &pMultiline) Then
                &brIsAnchored = True;
             End-If;
             If Not &brIsAnchored And
@@ -3954,8 +3960,9 @@ method OptimizeAST
                Local array of any &brKids = &ancBranch.GetValue("child", True);
                If &brKids.Len >= 1 Then
                   Local string &brfType = &brKids [1].GetValue("type", True);
-                  If &brfType = "anchor_start" Or
-                        &brfType = "anchor_start_abs" Then
+                  If &brfType = "anchor_start_abs" Or
+                        (&brfType = "anchor_start" And
+                           Not &pMultiline) Then
                      &brIsAnchored = True;
                   End-If;
                End-If;
