@@ -1543,7 +1543,7 @@ method RunTests
    Local string &namedValF2 = "";
    If &namedF2 <> Null And
          &namedF2.Exists("face") Then
-      Local array of any &pairF2 = &namedF2.GetValue("face", True);
+      Local array of string &pairF2 = &namedF2.GetValue("face", True);
       &namedValF2 = String(&pairF2 [2]);
    End-If;
    %This.AssertEqual("F2 named capture", &namedValF2, "😀😀");

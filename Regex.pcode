@@ -3802,7 +3802,7 @@ method UpdateNamedCapturesFromAST
                End-If;
             End-If;
          End-If;
-         &pNamedCaptures.SetValue(&gname, CreateArrayAny(&gname, &val));
+         &pNamedCaptures.SetValue(&gname, CreateArray(&gname, &val));
       End-For;
       
    catch Exception &ex;
@@ -5068,7 +5068,7 @@ method ExpandReplacement
                   /* ${name} → named group lookup */
                   If &namedColl <> Null And
                         &namedColl.Exists(&nameBuf) Then
-                     Local array of any &pair = &namedColl.GetValue(&nameBuf, True);
+                     Local array of string &pair = &namedColl.GetValue(&nameBuf, True);
                      &out = &out | String(&pair [2]);
                   End-If;
                End-If;
